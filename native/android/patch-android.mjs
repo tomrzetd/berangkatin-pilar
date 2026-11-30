@@ -78,3 +78,27 @@ if (!g.includes('signingConfigs')) {
 must(g.includes('versionCode ' + code), 'versionCode');
 await fs.writeFile(gradle, g);
 log(`versi ${name} (${code}); tanda tangan rilis: ${process.env.PILAR_KEYSTORE ? 'ya' : 'tidak (hanya APK debug)'}`);
+
+// 5. (opsional) Tiny Link USB: kabel USB ke board Tiny21 dari APK (apps/tiny-ai).
+//    Nyalakan dengan PILAR_TINY_SERIAL=1 (bawaan mati supaya build lama tidak berubah).
+if (process.env.PILAR_TINY_SERIAL === '1') {
+  const dst = path.join(APP, 'src/main/java', PKG, 'TinySerialPlugin.java');
+  await fs.copyFile(path.join(HERE, 'tiny-serial/TinySerialPlugin.java'), dst);
+  let ma = await fs.readFile(java, 'utf8');
+  if (!ma.includes('registerPlugin(TinySerialPlugin.class)'))
+    ma = ma.replace('super.onCreate(savedInstanceState);', 'registerPlugin(TinySerialPlugin.class);\n        super.onCreate(savedInstanceState);');
+  must(ma.includes('registerPlugin(TinySerialPlugin.class)'), 'daftar plugin TinySerial');
+  await fs.writeFile(java, ma);
+  let g2 = await fs.readFile(gradle, 'utf8');
+  if (!g2.includes('usb-serial-for-android'))
+    g2 = g2.replace(/dependencies\s*\{/, "dependencies {\n    implementation 'com.github.mik3y:usb-serial-for-android:3.8.1'");
+  await fs.writeFile(gradle, g2);
+  for (const f of [path.join(AND, 'build.gradle'), path.join(AND, 'settings.gradle')]) {
+    let t;
+    try { t = await fs.readFile(f, 'utf8'); } catch { continue; }
+    if (t.includes('jitpack.io')) continue;
+    t = t.replace(/(repositories\s*\{\s*\n(\s*)google\(\))/g, "$1\n$2maven { url 'https://jitpack.io' }");
+    await fs.writeFile(f, t);
+  }
+  log('Tiny Link USB (TinySerial) dipasang');
+}

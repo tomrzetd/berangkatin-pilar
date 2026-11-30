@@ -21,6 +21,7 @@
     {id:'lingkaran-ajaib',title:'Lingkaran Ajaib · Gelombang & Gambar',subtitle:'Lingkaran satuan → sin & cos · mesin gelombang · Lissajous · menggambar hati dengan lingkaran (Fourier) · tema gelap/ceria',category:'Numerasi / Matematika / MPI',icon:'🌀',url:'apps/lingkaran-ajaib/',version:'1.0',status:'ready',visionGate:false},
     {id:'atlas-bumi',title:'Atlas Bumi 3D',subtitle:'Bola dunia 3D · terbang ke kota/koordinat · siang–malam nyata · lintang–bujur · zona waktu · arah kiblat · Cincin Api · tebak lokasi',category:'Geografi / IPS / Numerasi / MPI',icon:'🌍',url:'apps/atlas-bumi/',version:'1.1',status:'ready',visionGate:false},
     {id:'daluang',title:'na Daluang · Aksara Sunda',subtitle:'Ngaguratkeun gagasan, ngahirupkeun aksara · rakit ngalagena + rarangkén · gurat aksara · tulis ngaran · maca kecap',category:'Basa Sunda / Literasi / Budaya / MPI',icon:'📜',url:'apps/daluang/',version:'1.0',status:'ready',visionGate:false},
+    {id:'tiny-ai',title:'Di Dalam Tiny · Cara AI Bekerja',subtitle:'Lihat otak AI mungil menebak token · jadi AI sehari · AI bisa ngarang? · kuantisasi · sambung board Tiny21 lewat USB/Wi-Fi',category:'Informatika / KKA / AI / MPI',icon:'🤖',url:'apps/tiny-ai/',version:'1.0',status:'ready',visionGate:false},
     {id:'jalan-cahaya',title:'Jalan Cahaya · Lab Optik',subtitle:'Lensa · prisma · pantulan total · serat optik internet · kamera HP · teropong bintang · bengkel rekayasa',category:'IPA / Fisika / Rekayasa / MPI',icon:'🔭',url:'apps/jalan-cahaya/',version:'1.0',status:'ready',visionGate:false}
   ];
 })(window);

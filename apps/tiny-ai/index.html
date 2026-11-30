@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>PILAR™ · Di Dalam Tiny: Cara AI Bekerja</title>
+<script src="../../core/device-profile.js"></script>
+<style>
+:root{--bg:#06101a;--panel:#0b1726;--panel2:#0f2033;--line:#29415f;--text:#edf7ff;--muted:#91a7bd;--cyan:#5ee9ff;--lime:#c9ff42;--pink:#ff6fae;--amber:#ffc44d;--red:#ff5d6c;--violet:#a98bff;--green:#39d98a}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:Inter,Segoe UI,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+header{min-height:64px;display:flex;align-items:center;gap:12px;padding:0 18px;border-bottom:1px solid var(--line);background:#071321;flex-wrap:wrap}
+header a{display:grid;place-items:center;width:42px;height:42px;border:1px solid var(--line);border-radius:12px;color:var(--text);text-decoration:none;font-size:20px}
+header strong{letter-spacing:.16em}header small{color:var(--muted)}.creator{margin-left:auto;font:650 9px/1.2 ui-monospace,Consolas,monospace;color:#7189a0}
+nav.tabs{display:flex;gap:8px;padding:12px 18px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+nav.tabs button{font:700 16px/1 inherit;padding:14px 18px;border-radius:14px;border:1px solid var(--line);background:var(--panel);color:var(--muted);cursor:pointer;min-height:52px}
+nav.tabs button.on{background:var(--cyan);color:#04121c;border-color:var(--cyan)}
+main{padding:16px 18px 40px;max-width:1400px;margin:auto}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px;border:1px solid var(--line);border-radius:16px;background:var(--panel);margin-bottom:14px}
+.btn{font:700 16px/1 inherit;padding:14px 16px;border-radius:12px;border:0;background:var(--panel2);color:var(--text);cursor:pointer;min-height:50px;border:1px solid var(--line)}
+.btn.p{background:var(--cyan);color:#04121c;border-color:var(--cyan)}.btn.g{background:var(--green);color:#04121c;border-color:var(--green)}
+.btn:disabled{opacity:.45;cursor:default}
+input[type=text]{font:600 18px inherit;padding:14px;border-radius:12px;border:1px solid var(--line);background:#050d16;color:var(--text);min-height:52px;flex:1;min-width:200px}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;font-weight:800;font-size:13px;background:#13263b;color:var(--muted)}
+.pill.on{background:#123d2a;color:var(--green)}
+.grid{display:grid;grid-template-columns:1.25fr .75fr;gap:14px}@media(max-width:980px){.grid{grid-template-columns:1fr}}
+.card{border:1px solid var(--line);border-radius:20px;background:linear-gradient(150deg,#0b1726,#07111c);padding:18px}
+.card h2{margin:0 0 6px;font-size:22px}.kicker{color:var(--cyan);font-size:11px;font-weight:900;letter-spacing:.13em;text-transform:uppercase}
+.muted{color:var(--muted);line-height:1.6}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0;min-height:44px}
+.tok{font:700 18px ui-monospace,Consolas,monospace;padding:8px 10px;border-radius:10px;background:#13263b;border:1px solid var(--line);white-space:pre;animation:pop .25s}
+.tok.q{background:#0f2b3a;color:var(--cyan)}.tok.a{background:#203214;color:var(--lime);border-color:#3b5a22}
+@keyframes pop{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
+.steps{display:flex;flex-direction:column;gap:8px;max-height:430px;overflow:auto;padding-right:4px}
+.step{display:grid;grid-template-columns:110px 1fr;gap:10px;align-items:center;padding:10px;border-radius:12px;background:#08131f;border:1px solid #1a2f46;animation:pop .25s}
+.step .pick{font:800 20px ui-monospace,monospace;color:var(--lime);white-space:pre;overflow:hidden;text-overflow:ellipsis}
+.cand{display:grid;grid-template-columns:90px 1fr 52px;gap:8px;align-items:center;font:600 15px ui-monospace,monospace;margin:2px 0}
+.cand .b{height:14px;border-radius:7px;background:#1d334b;overflow:hidden}.cand .b i{display:block;height:100%;background:var(--violet)}
+.cand.win .b i{background:var(--lime)}.cand span:first-child{white-space:pre;overflow:hidden;text-overflow:ellipsis}
+.answer{font-size:26px;font-weight:800;margin:10px 0;min-height:36px}
+.route{display:inline-block;padding:8px 12px;border-radius:10px;font-weight:900}
+.route.model{background:#2a1f4d;color:var(--violet)}.route.pasti{background:#123d2a;color:var(--green)}
+.stats{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-weight:700}
+.big{font-size:48px;font-weight:900}.ok{color:var(--green)}.no{color:var(--red)}
+.opts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}.opts .btn{font:800 24px ui-monospace,monospace;min-height:80px;white-space:pre}
+.sort{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid #1a2f46}
+.weights{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;margin:12px 0}.weights div{height:120px;background:#08131f;border-radius:6px;position:relative;overflow:hidden}
+.weights i{position:absolute;left:0;right:0;background:var(--cyan)}.weights i.q{background:var(--amber);opacity:.85;left:30%;right:30%}
+.io{display:flex;gap:8px;flex-wrap:wrap}
+.note{padding:12px 14px;border-radius:14px;background:#10200f;border:1px solid #365029;color:#dcffab;line-height:1.55}
+.warn{padding:12px 14px;border-radius:14px;background:#2a1a10;border:1px solid #6b4a1e;color:#ffd9a8;line-height:1.55}
+[hidden]{display:none!important}
+@media(max-width:760px){.creator{display:none}.step{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <a href="../../index.html" aria-label="Kembali ke PILAR Hub">←</a>
+  <strong>PILAR™</strong><small>Di Dalam Tiny · Cara AI Bekerja</small>
+  <span class="creator">by : rizalabdurrahman05@guru.smp.belajar.id</span>
+</header>
+<nav class="tabs" role="tablist">
+  <button class="on" data-t="otak">🧠 Lihat Otak Tiny</button>
+  <button data-t="tebak">🎯 Jadi AI Sehari</button>
+  <button data-t="ngarang">🤥 AI Bisa Ngarang?</button>
+  <button data-t="peras">🗜 Memeras Otak</button>
+</nav>
+<main>
+  <div class="bar" aria-label="Sambungan">
+    <span class="pill" id="st">● Mode rekaman (tanpa board)</span>
+    <button class="btn" id="cusb">🔌 Sambung Tiny (USB)</button>
+    <input type="text" id="ip" placeholder="IP Tiny, mis. 192.168.4.1" style="flex:0 1 220px;min-width:160px">
+    <button class="btn" id="cwifi">📶 Wi-Fi</button>
+    <button class="btn" id="cdis" hidden>Putuskan</button>
+    <span class="io" id="io" hidden>
+      <button class="btn" data-c="pin led on">💡 LED nyala</button><button class="btn" data-c="pin led off">LED mati</button>
+      <button class="btn" data-c="/pet nyala">🐣 Tiny Pet</button><button class="btn" data-c="/pet mati">Pet sembunyi</button>
+    </span>
+  </div>
+
+  <!-- ======================= 1. Lihat Otak Tiny ======================= -->
+  <section data-p="otak">
+    <div class="grid">
+      <div class="card">
+        <div class="kicker">AI yang jalan di chip seharga puluhan ribu</div>
+        <h2>Tanya Tiny, lalu lihat cara ia menebak</h2>
+        <div class="bar" style="background:none;border:0;padding:6px 0">
+          <input type="text" id="q" placeholder="Ketik pertanyaan…" maxlength="160">
+          <button class="btn p" id="go">Tanya ▶</button>
+        </div>
+        <div class="chips" id="preset"></div>
+        <div class="kicker">1 · Tiny membaca (memotong kalimat jadi token)</div>
+        <div class="chips" id="read"></div>
+        <div class="kicker">2 · Tiny menebak token berikutnya, satu per satu</div>
+        <div class="steps" id="steps"></div>
+      </div>
+      <div class="card">
+        <div class="kicker">3 · Jawaban</div>
+        <div class="answer" id="ans">–</div>
+        <div id="routebox"></div>
+        <p class="muted" id="explain">Pilih pertanyaan contoh atau ketik sendiri. Mode rekaman memutar jawaban asli Tiny (model M) yang direkam dari board, jadi bisa dipakai tanpa alat.</p>
+        <div class="stats" id="stats"></div>
+        <div class="note" style="margin-top:14px">💡 Tiny tidak "tahu" jawaban seperti kita. Ia menghitung <b>peluang</b> setiap potongan kata berikutnya, lalu memilih yang paling besar. Batang hijau = pilihan Tiny.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================= 2. Jadi AI Sehari ======================= -->
+  <section data-p="tebak" hidden>
+    <div class="card">
+      <div class="kicker">Permainan kelas</div>
+      <h2>Kalian jadi AI: tebak token berikutnya!</h2>
+      <p class="muted">Pertanyaan: <b id="tq"></b><br>Jawaban sejauh ini: <span class="tok a" id="tsofar"> </span></p>
+      <div class="opts" id="topts"></div>
+      <div id="tres" class="answer"></div>
+      <div class="bar" style="background:none;border:0;padding:0">
+        <span class="big" id="tscore">0</span><span class="muted">poin · tebakan sama dengan Tiny</span>
+        <button class="btn" id="tnext">Lanjut ▶</button><button class="btn" id="tnew">🔀 Soal lain</button>
+      </div>
+      <div class="note">Yang kalian lakukan = yang dilakukan model bahasa: melihat kata-kata sebelumnya lalu memilih kelanjutan yang paling mungkin. Bedanya, Tiny belajar peluangnya dari jutaan contoh soal.</div>
+    </div>
+  </section>
+
+  <!-- ======================= 3. AI Bisa Ngarang? ======================= -->
+  <section data-p="ngarang" hidden>
+    <div class="grid">
+      <div class="card">
+        <div class="kicker">Kisah nyata dari board Tiny</div>
+        <h2>"Hewan apa yang bisa terbang?" → <span style="color:var(--red)">"Bunglon."</span></h2>
+        <p class="muted">Bunglon tidak bisa terbang! Lihat keyakinan Tiny saat memilih potongan pertama, lalu bandingkan dengan dua jawaban yang <b>benar</b>.</p>
+        <div id="cmp"></div>
+        <div class="warn">Ini disebut <b>halusinasi</b>: AI tetap menjawab dengan kalimat rapi walau isinya salah. Keyakinan rendah (59%) adalah tanda bahaya — tapi bukan bukti: "Dingin" benar padahal hanya 44%. Jadi jawaban AI tetap harus <b>dicek</b> ke buku atau guru.</div>
+      </div>
+      <div class="card">
+        <div class="kicker">Misi: pilih jalur yang aman</div>
+        <h2>Kalkulator / kamus pasti, atau tebakan model?</h2>
+        <p class="muted">Tiny punya <b>router</b>: soal hitungan, rumus kimia, biologi, waktu, dan ayat Al-Qur'an dijawab jalur pasti tanpa model. Tebak jalurnya:</p>
+        <div id="sort"></div>
+        <div class="answer" id="sortres"></div>
+        <div class="note">Ayat Al-Qur'an di Tiny <b>tidak diajarkan ke model</b>. Teksnya disimpan persis dan dicek checksum, karena teks suci tidak boleh "dikarang" oleh tebakan peluang.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================= 4. Memeras Otak ======================= -->
+  <section data-p="peras" hidden>
+    <div class="card">
+      <div class="kicker">Kuantisasi</div>
+      <h2>Bagaimana 1,13 juta angka muat di chip kecil?</h2>
+      <p class="muted">Otak Tiny model M berisi <b>1.130.496 bobot</b> (angka). Tiap bobot bisa disimpan dengan bit lebih sedikit — angkanya dibulatkan.</p>
+      <div class="bar" style="background:none;border:0;padding:0" id="bits">
+        <button class="btn" data-b="32">32 bit</button><button class="btn" data-b="16">16 bit</button>
+        <button class="btn p" data-b="8">8 bit (Tiny)</button><button class="btn" data-b="4">4 bit</button><button class="btn" data-b="2">2 bit</button>
+      </div>
+      <div class="answer" id="size"></div>
+      <div class="weights" id="w"></div>
+      <p class="muted" id="werr"></p>
+      <div class="note">Tiny memakai <b>int8</b> (8 bit) dan dilatih "sadar pembulatan" (QAT), jadi nilainya tetap 73,3% pada soal uji walau ukurannya 4× lebih kecil dari 32 bit. ESP32-S3 punya flash 16 MB, tetapi RAM cepatnya hanya ratusan KB — makanya ukuran penting.</div>
+    </div>
+  </section>
+</main>
+<script src="rekaman.js"></script>
+<script src="../../core/tiny-link.js"></script>
+<script>
+(() => {
+  'use strict';
+  const $ = (id) => document.getElementById(id), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+  const REK = window.TINY_REKAMAN || [];
+  const ROUTE = { model: 'model (tebakan peluang)', calc: 'kalkulator', chem: 'kimia', bio: 'biologi', quran: "Al-Qur'an", waktu: 'waktu & kalender', io: 'perintah alat', id: 'identitas', 'io-model': 'alat (dari model)' };
+  const show = (t) => (t === '' ? '·' : t.replace(/ /g, '␣'));
+  /* ---------- tab ---------- */
+  document.querySelectorAll('nav.tabs button').forEach((b) => b.onclick = () => {
+    document.querySelectorAll('nav.tabs button').forEach((x) => x.classList.toggle('on', x === b));
+    document.querySelectorAll('main section[data-p]').forEach((s) => s.hidden = s.dataset.p !== b.dataset.t);
+  });
+  /* ---------- sambungan Tiny ---------- */
+  const link = new TinyLink();
+  let live = false;
+  const setSt = (on, txt) => { live = on; $('st').textContent = '● ' + txt; $('st').classList.toggle('on', on); $('cdis').hidden = !on; $('io').hidden = !on; };
+  link.on('state', (s) => { if (!s.on) setSt(false, s.lost ? 'Terputus — kembali ke mode rekaman' : 'Mode rekaman (tanpa board)'); });
+  $('cusb').onclick = async () => { try { await link.connect('serial'); setSt(true, 'Tiny asli · USB (LCD ikut berpikir)'); } catch (e) { alert(e.message); } };
+  $('cwifi').onclick = async () => { try { const i = await link.connect('wifi', $('ip').value || '192.168.4.1'); setSt(true, 'Tiny asli · Wi-Fi ' + (i.build || '')); } catch (e) { alert('Tidak tersambung: ' + e.message); } };
+  $('cdis').onclick = () => link.close();
+  document.querySelectorAll('#io [data-c]').forEach((b) => b.onclick = () => link.cmd(b.dataset.c).catch((e) => alert(e.message)));
+
+  /* ---------- 1. Lihat otak ---------- */
+  REK.forEach((r) => { const b = el('button', 'btn', r.q); b.style.minHeight = '42px'; b.onclick = () => { $('q').value = r.q; ask(); }; $('preset').append(b); });
+  let busy = false;
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  function reset() { $('read').textContent = ''; $('steps').textContent = ''; $('ans').textContent = '…'; $('routebox').textContent = ''; $('stats').textContent = ''; }
+  function onRead(c) { $('read').append(el('span', 'tok q', show(c))); }
+  function onTok(ev) {
+    const s = el('div', 'step'), pk = el('div', 'pick', show(ev.c)), box = el('div');
+    for (const [t, p] of ev.top || []) {
+      const row = el('div', 'cand' + (t === ev.c ? ' win' : '')), bar = el('span', 'b'), i = el('i');
+      i.style.width = p + '%'; bar.append(i); row.append(el('span', null, show(t)), bar, el('span', null, p + '%')); box.append(row);
+    }
+    s.append(pk, box); $('steps').append(s); $('steps').scrollTop = 1e9;
+    $('ans').textContent = ($('ans').textContent === '…' ? '' : $('ans').textContent) + ev.c;
+  }
+  function onEnd(ev) {
+    $('ans').textContent = ev.text || '(tidak ada jawaban)';
+    const pasti = ev.route !== 'model' && ev.route !== 'io-model';
+    const r = el('span', 'route ' + (pasti ? 'pasti' : 'model'), (pasti ? '✔ jalur pasti: ' : '🎲 ') + (ROUTE[ev.route] || ev.route));
+    $('routebox').append(r);
+    $('explain').textContent = pasti
+      ? 'Router Tiny mengenali soal ini, jadi dijawab program pasti (bukan tebakan). Model tidak dipakai: 0 token.'
+      : 'Dijawab model: tiap potongan dipilih dari peluang terbesar. Peluang kecil = Tiny kurang yakin (bisa salah!).';
+    if (ev.gen) $('stats').append(el('span', null, ev.prompt + ' token dibaca'), el('span', null, ev.gen + ' token ditulis'), el('span', null, ev.ms + ' ms di board'));
+    if (ev.wifi) $('stats').append(el('span', null, '(lewat Wi-Fi: jejak peluang hanya lewat USB)'));
+  }
+  link.on('ev', (ev) => { if (!live) return; if (ev.ev === 'read') onRead(ev.c); else if (ev.ev === 'tok') onTok(ev); else if (ev.ev === 'end') onEnd(ev); });
+  async function ask() {
+    const q = $('q').value.trim();
+    if (!q || busy) return;
+    busy = true; $('go').disabled = true; reset();
+    try {
+      if (live) await link.ask(q);
+      else {
+        const r = REK.find((x) => x.q.toLowerCase() === q.toLowerCase());
+        if (!r) { $('ans').textContent = '–'; $('explain').textContent = 'Mode rekaman hanya punya pertanyaan contoh. Sambungkan Tiny (USB/Wi-Fi) untuk pertanyaan bebas.'; }
+        else {
+          for (const c of r.read) { onRead(c); await sleep(90); }
+          await sleep(300);
+          for (const t of r.tok) { onTok(t); await sleep(380); }
+          onEnd(r);
+        }
+      }
+    } catch (e) { $('ans').textContent = '⚠ ' + e.message; }
+    busy = false; $('go').disabled = false;
+  }
+  $('go').onclick = ask; $('q').onkeydown = (e) => { if (e.key === 'Enter') ask(); };
+
+  /* ---------- 2. Jadi AI sehari ---------- */
+  const MOD = REK.filter((r) => r.route === 'model' && r.tok.length > 1);
+  let tr = null, ti = 0, score = 0, answered = false;
+  function tNew() { tr = MOD[Math.floor(Math.random() * MOD.length)]; ti = 0; tShow(); }
+  function tShow() {
+    answered = false; $('tres').textContent = ''; $('tq').textContent = tr.q;
+    $('tsofar').textContent = tr.tok.slice(0, ti).map((t) => t.c).join('') || ' ';
+    const opts = (tr.tok[ti].top || []).map((x) => x[0]).sort(() => Math.random() - 0.5);
+    $('topts').textContent = '';
+    for (const o of opts) { const b = el('button', 'btn', show(o)); b.onclick = () => tPick(o, b); $('topts').append(b); }
+    $('tnext').disabled = true;
+  }
+  function tPick(o, b) {
+    if (answered) return; answered = true;
+    const t = tr.tok[ti], ok = o === t.c;
+    if (ok) score++;
+    $('tscore').textContent = score;
+    if (ok) b.classList.add('g'); else b.style.background = 'var(--red)';
+    $('tres').innerHTML = '';
+    $('tres').append(el('span', ok ? 'ok' : 'no', ok ? '✔ Sama dengan Tiny! ' : '✘ Tiny memilih "' + show(t.c) + '". '),
+      el('span', 'muted', ' Peluang menurut Tiny: ' + t.top.map((x) => '"' + show(x[0]) + '" ' + x[1] + '%').join(' · ')));
+    $('tnext').disabled = false;
+  }
+  $('tnext').onclick = () => { ti++; if (ti >= tr.tok.length) { $('tres').textContent = '🎉 Jawaban Tiny lengkap: ' + tr.text; $('tnext').disabled = true; return; } tShow(); };
+  $('tnew').onclick = tNew;
+  if (MOD.length) tNew();
+
+  /* ---------- 3. AI bisa ngarang ---------- */
+  const pair = [REK.find((r) => /terbang/.test(r.q)), REK.find((r) => /bola lampu/.test(r.q)), REK.find((r) => /lawan kata/.test(r.q))].filter(Boolean);
+  for (const r of pair) {
+    const c = el('div', 'card'); c.style.margin = '10px 0';
+    c.append(el('div', 'kicker', r.q + (/terbang/.test(r.q) ? '  ✘ SALAH' : '  ✔ benar')), el('div', 'answer', r.text));
+    const t = r.tok[0];
+    for (const [x, p] of t.top) { const row = el('div', 'cand' + (x === t.c ? ' win' : '')), bar = el('span', 'b'), i = el('i'); i.style.width = p + '%'; bar.append(i); row.append(el('span', null, show(x)), bar, el('span', null, p + '%')); c.append(row); }
+    $('cmp').append(c);
+  }
+  const SORT = [['berapa 7 + 5', 1], ['rumus kimia cuka', 1], ['hari apa 17 agustus 1945', 1], ['siapa penemu bola lampu', 0],
+                ['qs 36:9', 1], ['apa warna langit', 0], ['jika m=2 a=4 berapa F', 1], ['hewan apa yang bisa terbang', 0]];
+  let sOk = 0, sDone = 0;
+  for (const [q, p] of SORT) {
+    const row = el('div', 'sort'), a = el('button', 'btn', '✔ pasti'), b = el('button', 'btn', '🎲 model');
+    const pick = (v, btn) => { if (row.dataset.d) return; row.dataset.d = 1; sDone++; if (v === p) { sOk++; btn.classList.add('g'); } else btn.style.background = 'var(--red)';
+      if (sDone === SORT.length) $('sortres').textContent = `Benar ${sOk} dari ${SORT.length}. ` + (sOk === SORT.length ? 'Kalian sudah berpikir seperti perancang AI!' : 'Hitungan, rumus, tanggal, dan ayat = jalur pasti.'); };
+    a.onclick = () => pick(1, a); b.onclick = () => pick(0, b);
+    row.append(el('span', null, q), a, b); $('sort').append(row);
+  }
+
+  /* ---------- 4. Memeras otak ---------- */
+  const N = 1130496, W = [0.42, -0.17, 0.08, -0.61, 0.33, 0.02, -0.29, 0.55, -0.04, 0.19, -0.48, 0.71];
+  function quant(bits) {
+    document.querySelectorAll('#bits .btn').forEach((b) => b.classList.toggle('p', +b.dataset.b === bits));
+    const mb = N * bits / 8 / 1e6;
+    $('size').textContent = `${bits} bit → ${mb.toLocaleString('id-ID', { maximumFractionDigits: 2 })} MB` + (bits === 8 ? '  (yang dipakai Tiny)' : '');
+    const lv = bits >= 16 ? 0 : Math.pow(2, bits - 1) - 1, sc = 0.8;
+    $('w').textContent = ''; let err = 0;
+    for (const v of W) {
+      const q = lv ? Math.round(v / sc * lv) / lv * sc : v; err += Math.abs(q - v);
+      const d = el('div'), a = el('i'), b = el('i', 'q');
+      const h = (x) => Math.abs(x) / 0.8 * 50;
+      a.style.height = h(v) + '%'; a.style[v >= 0 ? 'bottom' : 'top'] = '50%';
+      b.style.height = h(q) + '%'; b.style[q >= 0 ? 'bottom' : 'top'] = '50%';
+      d.append(a, b); $('w').append(d);
+    }
+    $('werr').textContent = bits >= 16 ? 'Hampir tidak ada pembulatan.' : `Rata-rata selisih pembulatan: ${(err / W.length).toFixed(3)} (biru = asli, kuning = setelah dibulatkan). ` + (bits <= 2 ? 'Terlalu kasar: otak Tiny jadi kacau!' : '');
+  }
+  document.querySelectorAll('#bits .btn').forEach((b) => b.onclick = () => quant(+b.dataset.b));
+  quant(8);
+})();
+</script>
+<script src="../../pulse/config.js"></script>
+<script src="../../core/pulse.js"></script>
+</body>
+</html>
