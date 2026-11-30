@@ -46,6 +46,7 @@ Daftar lengkapnya ada di `apps/registry.js`. Berikut garis besarnya per mata pel
 | 🔌 **Papan Rangkai** | Merangkai gerbang logika dan IC 74HC di breadboard maya, lengkap dengan tabel kebenaran otomatis. |
 | 🚚 **MBG Delivery Duel** | Dua tim berlomba mencari rute terpendek dari dapur ke sekolah. Siswa belajar algoritma rute. |
 | ❄️ **Frost Breakout** | Game pemecah es dengan Mode Debug. Siswa bisa menghentikan game, menjalankannya baris demi baris, dan melihat isi "otak" game. |
+| 🤖 **Di Dalam Tiny** | Melihat AI mungil Tiny21 menebak token demi token (rekaman model asli atau board Tiny lewat USB/Wi-Fi), bermain jadi AI, menangkap halusinasi, dan memahami kuantisasi. |
 | ◈ **Rubik Orbit** | Memindai kubus Rubik asli dengan kamera, melihatnya dalam 3D, dan mencari langkah penyelesaiannya. |
 
 ### Matematika
