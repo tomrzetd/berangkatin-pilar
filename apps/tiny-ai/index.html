@@ -165,7 +165,7 @@ input[type=text]{font:600 18px inherit;padding:14px;border-radius:12px;border:1p
   'use strict';
   const $ = (id) => document.getElementById(id), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
   const REK = window.TINY_REKAMAN || [];
-  const ROUTE = { model: 'model (tebakan peluang)', calc: 'kalkulator', chem: 'kimia', bio: 'biologi', quran: "Al-Qur'an", waktu: 'waktu & kalender', io: 'perintah alat', id: 'identitas', 'io-model': 'alat (dari model)' };
+  const ROUTE = { model: 'model (tebakan peluang)', calc: 'kalkulator', chem: 'kimia', bio: 'biologi', quran: "Al-Qur'an", waktu: 'waktu & kalender', fakta: 'kamus fakta', io: 'perintah alat', id: 'identitas', 'io-model': 'alat (dari model)' };
   const show = (t) => (t === '' ? '·' : t.replace(/ /g, '␣'));
   /* ---------- tab ---------- */
   document.querySelectorAll('nav.tabs button').forEach((b) => b.onclick = () => {
