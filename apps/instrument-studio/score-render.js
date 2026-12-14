@@ -1,0 +1,8 @@
+(function(g){'use strict';
+const budget=160*1024*1024;
+function sampleRate(duration,lanes,preferred=44100){const cap=Math.min(48000,preferred);for(const r of [48000,44100,32000,24000,22050])if(r<=cap&&Math.ceil(duration*r)*lanes*4<=budget)return r;throw Error('Proyek terlalu besar untuk mixer offline. Kurangi durasi atau jumlah track.')}
+function nearest(D,id,n){const a=D.instruments[id].notes;if(id==='kendang')return [35,36].includes(n)?0:[37,38,40].includes(n)?2:[42,44,46].includes(n)?3:1;const f=440*2**((n-69)/12);return a.reduce((best,x,j)=>Math.abs(Math.log2(x/f))<Math.abs(Math.log2(a[best]/f))?j:best,0)}
+function track(D,events,id,settings,rate,duration,onProgress=()=>{},cyclic=false){const pcm=new Float32Array(Math.ceil(duration*rate)),cache=new Map();let bytes=0,done=0;
+for(const n of events){const i=n.index??nearest(D,id,n.note),f=n.frequency??(id==='kendang'?D.instruments[id].notes[i]:440*2**((n.note-69)/12)),seconds=n.renderSeconds??Math.max(.08,Math.min(6,Math.round((n.duration+.10)*50)/50)),key=i+':'+f+':'+seconds;let a=cache.get(key);if(!a){a=D.render(id,i,{...settings,frequency:f,velocity:1},rate,seconds);if(a.byteLength<8*1024*1024){while(bytes+a.byteLength>8*1024*1024&&cache.size){const k=cache.keys().next().value;bytes-=cache.get(k).byteLength;cache.delete(k)}cache.set(key,a);bytes+=a.byteLength}}const offset=Math.max(0,Math.round(n.time*rate)),v=n.vel/127,limit=cyclic?a.length:Math.min(a.length,pcm.length-offset);for(let j=0;j<limit;j++)pcm[cyclic?(offset+j)%pcm.length:offset+j]+=a[j]*v;if(++done%64===0)onProgress(done/events.length)}
+return pcm}
+g.PilarScoreRender={sampleRate,nearest,track};if(typeof module!=='undefined')module.exports=g.PilarScoreRender})(typeof self!=='undefined'?self:globalThis);
