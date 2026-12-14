@@ -7,7 +7,7 @@ masing-masing tetap berlaku dan tidak berubah oleh lisensi PILAR.
 
 | Pustaka | Dipakai di | Lisensi |
 |---|---|---|
-| [three.js](https://threejs.org) r128 (`vendor/three/`) dan 0.128.0 via jsDelivr | Lab Maya Tekanan, Lorentz, BioWeb, Atlas Bumi, Rubik Orbit | MIT |
+| [three.js](https://threejs.org) r128 (`vendor/three/`) dan 0.128.0 via jsDelivr | Lab Maya Tekanan, Lorentz, BioWeb, Atlas Bumi, Rubik Orbit, Gitar 3D | MIT |
 | [three-globe](https://github.com/vasturiano/three-globe) (citra bumi) | Atlas Bumi 3D | MIT |
 | [MediaPipe Tasks](https://developers.google.com/mediapipe) dan model hand/face landmarker | Air Writing, Gaya Lorentz (Vision Challenge), MBG Duel, PuzzleSnap, Rubik Orbit | Apache 2.0 |
 | [TensorFlow.js](https://www.tensorflow.org/js) dan tfjs-models | Microscope Lab (Teachable) | Apache 2.0 |
