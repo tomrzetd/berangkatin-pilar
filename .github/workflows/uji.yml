@@ -20,3 +20,29 @@ jobs:
           node-version: '20'
       - name: Semua uji (struktur Hub, fisika, logika, aksara, optik, …)
         run: node tests/jalankan-semua.mjs
+
+  studio-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install pinned browser test dependency
+        run: |
+          npm install --prefix "$RUNNER_TEMP/pilar-browser" --no-save --no-package-lock playwright@1.55.0
+          "$RUNNER_TEMP/pilar-browser/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Studio UI + WebGL + MIDI smoke
+        env:
+          PILAR_PLAYWRIGHT: ${{ runner.temp }}/pilar-browser/node_modules/playwright
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/pilar-http.log 2>&1 &
+          for i in {1..20}; do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
+          node apps/instrument-studio/test/browser-smoke.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pilar-studio-screenshots
+          path: studio-screenshots/
+          if-no-files-found: warn
