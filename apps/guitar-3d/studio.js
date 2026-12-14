@@ -19,7 +19,7 @@ function synth(f){
  for(let i=0;i<ring.length;i++)ring[i]=Math.random()*2-1;
  const noise=ring.slice();for(let i=0;i<ring.length;i++)ring[i]=(noise[i]-noise[(i+offset)%ring.length])*.5;
  const loss=1-(.7+settings.damping*4.2)/sr*n;let p=0,prev=0;
- for(let i=0;i<out.length;i++){const a=ring[p],b=ring[(p+1)%ring.length],v=a*(1-fraction)+b*fraction;out[i]=v*Math.min(1,(out.length-i)/(.06*sr));const w=(p+n)%ring.length;ring[w]=loss*(v+prev)*.5;prev=v;p=(p+1)%ring.length}
+ for(let i=0;i<out.length;i++){const a=ring[(p+ring.length-n)%ring.length],b=ring[(p+ring.length-n-1)%ring.length],v=a*(1-fraction)+b*fraction;out[i]=v*Math.min(1,(out.length-i)/(.06*sr));ring[p]=loss*(v+prev)*.5;prev=v;p=(p+1)%ring.length}
  return buf;
 }
 function highlight(s,f){last=[s,f];selectedAt=performance.now();$('note').textContent=noteName(s,f);$('hz').textContent=freq(s,f).toFixed(1).replace('.',',')+' Hz';document.querySelectorAll('.fretboard button.active').forEach(b=>b.classList.remove('active'));document.querySelector('[data-string="'+s+'"][data-fret="'+f+'"]')?.classList.add('active');if(strings[s]){strings[s].start=selectedAt;strings[s].fret=f}}
