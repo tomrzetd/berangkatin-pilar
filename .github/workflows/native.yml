@@ -1,5 +1,5 @@
 name: Aplikasi native (Electron x86 + Android)
-run-name: "native · ${{ github.event_name == 'pull_request' && format('PR #{0} · {1}', github.event.number, github.event.pull_request.title) || format('{0} · build #{1}', github.ref_name, github.run_number) }}"
+run-name: "native · ${{ github.event_name == 'pull_request' && format('PR #{0} · v0.8.{1} · {2}', github.event.number, github.run_number, github.event.pull_request.title) || format('{0} · v0.8.{1} · build #{1}', github.ref_name, github.run_number) }}"
 
 on:
   push:
@@ -198,8 +198,42 @@ jobs:
           ls -la dl
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then TAG="${GITHUB_REF#refs/tags/}"; PRE=""; else TAG=native-latest; PRE="--prerelease"
             git tag -f "$TAG" && git push -f origin "refs/tags/$TAG"; fi
-          NOTES="PILAR Hub $PILAR_VERSION_NAME · Windows (installer & portable .exe), Linux (AppImage/.deb), Android (.apk untuk HP & IFP). Dibuat otomatis dari commit ${GITHUB_SHA::7}."
-          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" $PRE --title "PILAR Hub · aplikasi native ($TAG)" --notes "$NOTES"
-          gh release edit "$TAG" --notes "$NOTES"
-          for f in $(gh release view "$TAG" --json assets -q '.assets[].name'); do gh release delete-asset "$TAG" "$f" -y; done
+          TITLE="PILAR Hub v$PILAR_VERSION_NAME · Windows / Linux / Android"
+          RUN_URL="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          {
+            printf '## PILAR Hub v%s\n\n' "$PILAR_VERSION_NAME"
+            printf 'Build #%s · Commit `%s` · Tag `%s`\n\n' "$GITHUB_RUN_NUMBER" "${GITHUB_SHA::7}" "$TAG"
+            printf '[Workflow build dan artefak](%s)\n\n' "$RUN_URL"
+            printf '| Platform | Paket |\n|---|---|\n'
+            for file in dl/*; do
+              name="${file##*/}"
+              case "$name" in
+                *-debug.apk) platform='Android HP/IFP (debug)' ;;
+                *.apk) platform='Android HP/IFP (release)' ;;
+                *-portable.exe) platform='Windows x64 portable' ;;
+                *.exe) platform='Windows x64 installer' ;;
+                *.AppImage) platform='Linux x64 AppImage' ;;
+                *.deb) platform='Linux amd64 DEB' ;;
+                *) platform='Lainnya' ;;
+              esac
+              printf '| %s | `%s` |\n' "$platform" "$name"
+            done
+            printf '\nBundel aplikasi web offline PILAR. APK debug bukan APK produksi bertanda tangan release.\n'
+          } > "$RUNNER_TEMP/pilar-release-notes.md"
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" $PRE --title "$TITLE" --notes-file "$RUNNER_TEMP/pilar-release-notes.md"
+          # Upload the new packages before removing older assets from the rolling release.
           gh release upload "$TAG" dl/* --clobber
+          while IFS= read -r name; do
+            if [ ! -f "dl/$name" ]; then gh release delete-asset "$TAG" "$name" -y; fi
+          done < <(gh release view "$TAG" --json assets -q '.assets[].name')
+          gh release edit "$TAG" --title "$TITLE" --notes-file "$RUNNER_TEMP/pilar-release-notes.md"
+          RELEASE_URL="$(gh release view "$TAG" --json url -q .url)"
+          {
+            printf '## PILAR Hub v%s — native release\n\n' "$PILAR_VERSION_NAME"
+            printf '**Status:** Paket berhasil dipublikasikan.\n\n'
+            printf '**Tag:** `%s` · **Commit:** `%s`\n\n' "$TAG" "$GITHUB_SHA"
+            printf '[Buka GitHub Release](%s) · [Build workflow](%s)\n\n' "$RELEASE_URL" "$RUN_URL"
+            printf '| Unduhan | Ukuran (byte) |\n|---|---:|\n'
+            gh release view "$TAG" --json assets -q '.assets[] | "| [\(.name)](\(.url)) | \(.size) |"'
+            printf '\nStatus ini mengonfirmasi publikasi paket, bukan kelulusan semua pengujian browser/emulator.\n'
+          } >> "$GITHUB_STEP_SUMMARY"
