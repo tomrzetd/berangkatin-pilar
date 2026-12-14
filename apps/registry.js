@@ -23,7 +23,6 @@
     {id:'daluang',title:'na Daluang · Aksara Sunda',subtitle:'Ngaguratkeun gagasan, ngahirupkeun aksara · rakit ngalagena + rarangkén · gurat aksara · tulis ngaran · maca kecap',category:'Basa Sunda / Literasi / Budaya / MPI',icon:'📜',url:'apps/daluang/',version:'1.0',status:'ready',visionGate:false},
     {id:'tiny-ai',title:'Di Dalam Tiny · Cara AI Bekerja',subtitle:'Lihat otak AI mungil menebak token · jadi AI sehari · AI bisa ngarang? · kuantisasi · sambung board Tiny21 lewat USB/Wi-Fi',category:'Informatika / KKA / AI / MPI',icon:'🤖',url:'apps/tiny-ai/',version:'1.0',status:'ready',visionGate:false},
     {id:'jalan-cahaya',title:'Jalan Cahaya · Lab Optik',subtitle:'Lensa · prisma · pantulan total · serat optik internet · kamera HP · teropong bintang · bengkel rekayasa',category:'IPA / Fisika / Rekayasa / MPI',icon:'🔭',url:'apps/jalan-cahaya/',version:'1.0',status:'ready',visionGate:false},
-    {id:'guitar-3d',title:'Gitar 3D · Lab Resonansi',subtitle:'Gitar 3D interaktif · petik senar · fret · sintesis fisik · efek DSP · waveform & FFT',category:'IPA / Fisika / Musik / MPI',icon:'🎸',url:'apps/guitar-3d/',version:'1.0',status:'ready',visionGate:false},
-    {id:'instrument-studio',title:'Virtual Instrumentation Studio',subtitle:'Gitar · Kacapi · Angklung · Saron · Kendang · Suling 3D · sintesis fisik · ensemble · FFT',category:'IPA / Seni Musik / Budaya Sunda / MPI',icon:'🎶',url:'apps/instrument-studio/',version:'1.0',status:'ready',visionGate:false}
+    {id:'instrument-studio',title:'PILAR Virtual Instrumentation Studio',subtitle:'6 instrumen · Solo · Ensemble · MIDI · Bengkel Rekayasa',category:'IPA / Seni Musik / Budaya Sunda / MPI',icon:'🎶',url:'apps/instrument-studio/',version:'2.0',status:'ready',visionGate:false}
   ];
 })(window);
