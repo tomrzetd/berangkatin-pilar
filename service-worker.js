@@ -115,6 +115,7 @@ self.addEventListener('fetch',e=>{
     }
 
     const rel=relativePath(req.url);
+    if(rel==='apps/registry.js'){e.respondWith(networkFirst(req));return;}
     const cacheName=shellPaths.has(rel)?SHELL_CACHE:RUNTIME_CACHE;
     e.respondWith(staleWhileRevalidate(req,cacheName));
     return;
