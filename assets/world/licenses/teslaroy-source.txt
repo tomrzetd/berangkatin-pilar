@@ -1,0 +1,17 @@
+Vehicle geometry supplied by the user as teslaroy.glb.
+The original supplied GLB was not overwritten. This package includes a
+derivative prepared for the user's offline PILAR Hub project: material groups
+for exterior paint, tinted glazing, rubber tires, metal rims, lamp housings,
+projectors, tail lamps, brakes and aero trim; interpolated vertices along
+material boundaries on the original surface; wheel pivot hierarchy preserving
+the original rest positions. No additional rights or public distribution
+license for this user-provided vehicle model are asserted.
+
+v0.5: original inward body/tire normals repaired by reversing winding
+and shared normal accessor; the independent alloy rim data is unchanged.
+No roof geometry was fabricated. Original material names and shape remain.
+
+2026-12-27: the PILAR project maintainer explicitly confirmed possession of
+the rights/permission to publish Teslaroy in the public berangkatin-pilar repo.
+This does not grant independent third-party reuse outside PILAR; contact the
+rights holder for any other distribution terms.

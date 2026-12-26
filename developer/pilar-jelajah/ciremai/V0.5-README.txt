@@ -1,0 +1,83 @@
+PILAR CIREMAI DRIVE LAB · v0.5
+TESLAROY RESTORED / STEERING / AUTONOMOUS LAB
+=============================================
+Jalankan:
+1. Ekstrak ZIP, buka PILAR-Ciremai-Drive-Lab.html di Chrome/Edge.
+2. Offline; semua aset, Three.js, dan Blockly tertanam. WebGL 2 diperlukan.
+3. W atau panah atas: gas, S atau panah bawah: rem.
+   A/D atau panah kiri/kanan: sudut kemudi kontinu (tahan untuk belok).
+   Spasi: rem penuh, C: kamera. HP: tombol layar multi-touch.
+4. Pilih kualitas Ringan bila perangkat tidak kuat.
+5. Pada Android, kemampuan membuka file HTML lokal bergantung browser/file
+   manager; gunakan hosting lokal atau PILAR Hub jika file:// dibatasi.
+
+MOBIL
+- Bodi sumber CAD Teslaroy memang memiliki atap; winding/normal mesh terbalik.
+  67.084 segitiga bodi/ban/trim dibalik winding dan normalnya. Normal velg
+  terpisah tidak diubah. Tidak menambah atap fiktif atau mengganti model.
+- teslaroy-roadworthy.glb adalah model asli yang dikoreksi; bentuk dan
+  dimensi tetap. Permukaan 1,24 m di atas lantai terbaca dari atas.
+- Geometri dan material PBR asli dipertahankan dengan cat teal disesuaikan.
+- Pivot roda depan dipindahkan dari luar velg ke tengah ban, posisi geometri
+  diam tidak berubah. Ackermann virtual, dua sudut roda depan, spin roda
+  berdasarkan jarak. Bodi memiliki roll dan pitch tersendiri.
+- Windshield camera bukan interior kabin; model CAD tidak punya interior nyata.
+
+HANDLING
+- Bicycle model kinematik dalam koordinat longitudinal/lateral lintasan.
+  W/S progresif, A/D mengubah setir aktual, yaw dan posisi lateral.
+- Grip μ dan kecepatan membatasi sudut, setir kembali halus setelah dilepas,
+  bantuan arah jalan, batas bahu jalan, pitch dan body roll.
+- Kamera mengikuti orientasi aktual mobil dengan peredaman.
+- Ini latihan di jalan terpandu; tidak merupakan fisika ban/suspensi
+  tervalidasi atau simulasi bebas off-road.
+
+AUTONOMOUS LAB
+- 22 blok PILAR + blok angka, perbandingan dan aritmetika Blockly.
+- Program: pengulangan, tunggu kondisi dengan timeout, tempuh jarak,
+  pemrograman kemudi dan kendaraan; nilai sensor numerik, sensor lajur,
+  if/else, perbandingan dan operasi logika; catatan data CSV.
+- Lane Keep: kendali proporsional posisi lateral/yaw.
+- ACC: kecepatan adaptif, jarak minimum ke rintangan.
+- AEB: rem darurat memakai prediksi v²/(2 μ g), tahan rem setelah aktivasi.
+- Curve Adapt: batas kecepatan berdasar kurvatur mendatang dan grip.
+- Avoid: pindah lajur jika sensor kanan aman, lewati rintangan statis,
+  kembali ke kiri. Tidak mensimulasikan kendaraan lawan arah atau lalu lintas
+  kompleks; jangan anggap algoritma sebagai autonomous drive jalan nyata.
+- Pilih 5 contoh pada dropdown Blockly lalu Muat. Reset kendaraan sebelum
+  pengujian ulang. Jalankan, amati sensor dan log, unduh CSV.
+  1. Autopilot berhenti aman
+  2. Autopilot hindari rintangan
+  3. Logika rem darurat (jarak sensor dibanding prediksi jarak rem + margin)
+  4. Adaptasi tikungan basah
+  5. Kendali pindah lajur
+- Siswa dapat menyusun ulang blok, mengganti nilai, menguji hipotesis,
+  membandingkan hasil, menyimpan CSV untuk analisis. Tekan A/D/W/S
+  mengambil alih dan menghentikan program. Blockly disimpan lokal.
+
+QA
+- Raycast FrontSide dari atas menguji atap/kap yang sebelumnya ter-cull.
+- 36 uji pengereman pada 4 kecepatan, 3 massa dan 3 permukaan.
+- Tes handling kanan/kiri, setir saat diam, release, grip, Ackermann.
+- ACC pada 3 koefisien grip berhenti sekitar 7 m; avoid pada 3 grip
+  melewati rintangan dan kembali kiri; AEB tahan rem.
+- Lima contoh Blockly diuji dengan parser dan interpreter asli.
+- Browser Chromium headless WebGL 2, software renderer: screenshot aktual,
+  input keyboard, dua roda depan dan isolasi roda belakang, body roll,
+  Blockly run/stop, mobile multi-touch dan pemuatan contoh.
+- Tidak ada benchmark GPU fisik/HP nyata. Visual tetap lanskap interpretasi
+  orisinal Ciremai; tidak dijanjikan pemetaan geografis atau fotogrametri.
+- Tidak ada integrasi ke repo PILAR Hub.
+
+DEVELOPER
+  cd source
+  npm ci
+  npx esbuild app.js --bundle --minify --format=esm --outfile=app.bundle.js
+  python build.py
+  node test.cjs
+  node vehicle-test.mjs
+  node car-test.mjs
+  python verify-package.py
+build.py mengekstrak aset dari HTML distribusi di folder induk jika assets/
+belum ada. repair-car.py merekam transformasi dari GLB asli v0.4 (opsional).
+Model GLB yang sudah diperbaiki ada di HTML. Aset lingkungan dibawa dari v0.4.

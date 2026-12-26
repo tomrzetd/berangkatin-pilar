@@ -167,3 +167,17 @@ Aplikasi sudah dicoba di browser laptop, Electron, dan IFP Android, tetapi belum
 - **Kode** memakai lisensi [MIT](LICENSE). Bapak/Ibu boleh memakai, mengubah, dan membagikan ulang, termasuk memasangnya di sekolah lain, asalkan pemberitahuan hak cipta tetap disertakan.
 - **Konten belajar** buatan PILAR (cerita, misi, soal, dan gambar buatan sendiri) memakai [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.id). Boleh diadaptasi untuk kelas sendiri, dengan menyebut sumber dan membagikan hasil adaptasinya dengan lisensi yang sama.
 - **Pustaka, font, citra, dan data pihak ketiga** memakai lisensinya masing-masing. Daftarnya ada di [`KREDIT.md`](KREDIT.md).
+
+## PILAR Jelajah — dunia simulasi lokal
+
+Buka **PILAR Jelajah** dari Hub atau `apps/pilar-jelajah/index.html`.
+
+- **Ciremai Drive Lab v0.5**: Teslaroy, kemudi Ackermann, Blockly (22 blok khusus),
+  lima preset autonomous, serta praktikum pengereman.
+- **Kuningan Virtual City alpha 0.1**: 174 ruas jalan, 2.860 tapak bangunan dari
+  OpenStreetMap, rekonstruksi 3D awal, kendaraan, pejalan kaki, pedagang dan
+  eksperimen lampu lalu lintas. Ini peta edukatif, bukan kota fotorealistis lengkap.
+- **PILAR World Asset Library**: `assets/world/`, dengan katalog lisensi, hash,
+  aset terpasang dan calon aset, dipakai bersama kedua map.
+
+Lihat [arsitektur dan cara membangun ulang](docs/pilar-jelajah.md).

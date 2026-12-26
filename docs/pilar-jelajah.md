@@ -1,0 +1,94 @@
+# PILAR Jelajah
+**Dunia simulasi lokal / lab mobilitas berbasis inkuiri**
+
+PILAR Jelajah adalah nama payung dua map: Ciremai Drive Lab v0.5 (port dari
+paket offline yang telah diuji) dan Kuningan Virtual City alpha 0.1
+(rekonstruksi dan lab lalu lintas awal). Buka dari Hub atau
+`apps/pilar-jelajah/index.html`, melalui server statis, GitHub Pages atau
+PILAR Hub Desktop/Android. File individual di repo tidak dirancang dibuka
+langsung dengan `file://`; runtime **tidak memerlukan CDN/API**.
+
+## Struktur
+
+- `apps/pilar-jelajah/`: pemilih map.
+- `apps/ciremai-drive-lab/`: runtime v0.5 (HTML + bundle).
+- `apps/kuningan-virtual-city/`: runtime kota + database lokal OSM.
+- `core/world/assets.mjs`: resolver aset yang dipakai bersama.
+- `core/world/traffic.mjs`: model arus lalu lintas jalur tunggal, fixed-step.
+- `core/world/street-props.mjs`: model prosedural asli roda dua, pejalan kaki,
+  gerobak; level detail sementara, dirancang diganti dengan GLB berkualitas.
+- `assets/world/`: 15 model, tekstur/material, HDRI dan impostor bersama;
+  katalog menyimpan SHA-256, sumber, pencipta, lisensi, dan status.
+- `developer/pilar-jelajah/`: source, file lock npm, converter OSM dan build.
+
+## Data kota dan eksperimen
+
+Data OpenStreetMap diambil dari API map bbox
+`108.4718,-6.9865,108.4809,-6.9774` (27 Desember 2026).
+Database hasil ekstrak ODbL terdapat di
+`apps/kuningan-virtual-city/data/kuningan.json`, 174 ruas jalan,
+2.860 tapak bangunan, dan dua landmark. Tapak jalan/bangunan sesuai data;
+tinggi kosong diperkirakan secara deterministik. Jaringan jalan menggunakan
+proyeksi lokal meter, bukan CRS presisi tinggi.
+Fasad prosedural, kubah ilustratif, gerobak, jalur dan marka simulasi,
+lampu serta pejalan kaki **tidak** merupakan survei atau representasi
+persis keadaan lapangan. Titik lampu adalah alat eksperimen.
+Ruas Siliwangi digunakan sebagai koridor ujicoba. Kendaraan baru bergerak
+di koridor terpilih dengan model mengikuti kendaraan dan fase lampu; belum
+mendukung seluruh graf kota, mengemudi manual di map kota, atau perilaku
+multi-persimpangan. Perubahan fase/volume dapat diuji dan data diekspor CSV.
+
+## Build dan uji
+
+Gunakan Node 20+ dan Python 3 (tanpa paket Python ekstra).
+Dari root repo:
+
+```sh
+cd developer/pilar-jelajah/ciremai
+npm ci
+npx esbuild app.js --bundle --minify --format=esm --outfile=app.bundle.js
+python build.py
+node vehicle-test.mjs
+node test.cjs
+node car-test.mjs
+# Opsional: paket HTML file:// standalone yang menanam seluruh aset
+python build.py --standalone
+python verify-package.py
+cd ../../..
+# Kota memakai Three.js + esbuild yang sama, lock ada di folder Ciremai
+cd developer/pilar-jelajah/ciremai
+NODE_PATH="$PWD/node_modules" npx esbuild ../city/city.js --bundle --minify --format=esm --outfile=../../../apps/kuningan-virtual-city/city.bundle.js
+cd ../../..
+node tests/jalankan-semua.mjs
+python -m http.server 8765
+```
+
+Native packaging otomatis menyalin `apps`, `core`, dan `assets`. Source
+pengembangan dan npm dependencies dikecualikan. Tidak mengunduh asset lagi
+untuk runtime. PILAR Hub PWA menggunakan cache setelah penggunaan pertama;
+native membawa berkas lokal. Pengujian native packaging tidak sama dengan
+memverifikasi frame rate pada setiap HP atau laptop fisik.
+
+## Cara menambah aset reusable (tanpa biaya lisensi)
+
+1. Prioritaskan CC0; CC BY diperbolehkan dengan kredit nama, tautan karya,
+   lisensi dan keterangan modifikasi. Jangan memasukkan aset NC, ND,
+   editorial-only, aset game komersial atau model tanpa izin publikasi.
+2. Unduh dari sumber resmi bila tersedia. `candidate` pada katalog berarti
+   sumber ditemukan, belum diunduh, belum terintegrasi; jangan klaim siap.
+3. Blender: satuan meter, pivot logis, normal keluar, PBR, geometri bersih;
+   *apply transforms*, GLB dengan tekstur embedded, LOD bila perlu.
+4. Optimasi glTF Transform: tekstur WebP/KTX2, geometry Meshopt bila loader
+   mendukung; uji di perangkat mobile. Simpan aset berkualitas sesuai
+   anggaran GPU, jangan replikasi 1 model per map.
+5. Tambah file, lisensi/atribusi, SHA-256 dan data katalog. Model pengguna
+   tidak otomatis menjadi CC0/CC BY; catat izin spesifik.
+6. Tambahkan pemetaan di `core/world/assets.mjs`, gunakan resolver di map,
+   uji `node apps/pilar-jelajah/test-world.js` serta browser.
+7. Untuk aset lokal hasil photogrammetry, dapatkan izin dari pemilik objek
+   dan hindari wajah/plat kendaraan atau informasi privat yang dapat dikenali.
+
+Prioritas berikutnya: fasad ruko dan angkringan hasil fotogrametri lokal,
+GLB motor/sepeda/manusia berlisensi bebas dan rig, LOD dan instancing,
+jalan/marka lebih presisi, OSM routing dan beberapa persimpangan,
+kemacetan serta Blockly kendali lampu lalu lintas.

@@ -1,0 +1,248 @@
+{
+  "schema": 1,
+  "title": "PILAR World Asset Library",
+  "assets": [
+    {
+      "id": "fern_02.glb",
+      "path": "models/fern_02.glb",
+      "category": "vegetation",
+      "creator": "Poly Haven",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/fern_02",
+      "sha256": "407dcdc1366827f3c93ef4cd4121681ffc683b801bc6b2afa54768d794ad0dda",
+      "bytes": 5216728,
+      "status": "bundled"
+    },
+    {
+      "id": "grass_medium_02.glb",
+      "path": "models/grass_medium_02.glb",
+      "category": "vegetation",
+      "creator": "Poly Haven",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/grass_medium_02",
+      "sha256": "fd3e537502ba5b1f748b52d4a763d08aca9bc5d24a98507e6732ebe60b4a7319",
+      "bytes": 963364,
+      "status": "bundled"
+    },
+    {
+      "id": "jacaranda-tree.glb",
+      "path": "models/jacaranda-tree.glb",
+      "category": "vegetation",
+      "creator": "Poly Haven",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/jacaranda_tree",
+      "sha256": "d6eb126ebbf2c2a269174dd2a93539a829c121ee867420a0b5d112b1fc7ad9a2",
+      "bytes": 11435788,
+      "status": "bundled"
+    },
+    {
+      "id": "rock_moss_set_01.glb",
+      "path": "models/rock_moss_set_01.glb",
+      "category": "vegetation",
+      "creator": "Poly Haven",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/rock_moss_set_01",
+      "sha256": "1b4fc4e637ce8e2b0558be092b7fbb618291f2ad4567179ef669b59869d95819",
+      "bytes": 653152,
+      "status": "bundled"
+    },
+    {
+      "id": "shrub_02.glb",
+      "path": "models/shrub_02.glb",
+      "category": "vegetation",
+      "creator": "Poly Haven",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/shrub_02",
+      "sha256": "866a7db5f0f73e1ec38063e10ff6ca31b9885a96c20757248fe055f35a4e4de3",
+      "bytes": 2228600,
+      "status": "bundled"
+    },
+    {
+      "id": "teslaroy-roadworthy.glb",
+      "path": "models/teslaroy-roadworthy.glb",
+      "category": "vehicle",
+      "creator": "Teslaroy / PILAR owner",
+      "license": "User-supplied; permission for public PILAR distribution",
+      "source": "assets/world/licenses/teslaroy-source.txt",
+      "sha256": "213d61f8fa3f66c46d55472c362d7f42f0a5492c90a8d3b4914a2a49eda9de7f",
+      "bytes": 6275100,
+      "status": "bundled"
+    },
+    {
+      "id": "tree-impostor.png",
+      "path": "models/tree-impostor.png",
+      "category": "vegetation",
+      "creator": "Poly Haven / PILAR derivative",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/jacaranda_tree",
+      "sha256": "03c34552801c3765531404f38943098077fef21e9964acdd105b1db36bd4eebe",
+      "bytes": 251703,
+      "status": "bundled"
+    },
+    {
+      "id": "asphalt_02-color.jpg",
+      "path": "materials/asphalt_02-color.jpg",
+      "category": "surface",
+      "creator": "Poly Haven",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/asphalt_02",
+      "sha256": "1aa5ce99f58a625c71d48cfc3e68b65ca85ccb00f39e045c0a928608a0ea25ed",
+      "bytes": 731707,
+      "status": "bundled"
+    },
+    {
+      "id": "asphalt_02-normal.jpg",
+      "path": "materials/asphalt_02-normal.jpg",
+      "category": "surface",
+      "creator": "Poly Haven",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/asphalt_02",
+      "sha256": "42a1c381b53204e83a982db2864479a30bc127bbdeebb1006f8ee51bff099df3",
+      "bytes": 1240122,
+      "status": "bundled"
+    },
+    {
+      "id": "asphalt_02-rough.jpg",
+      "path": "materials/asphalt_02-rough.jpg",
+      "category": "surface",
+      "creator": "Poly Haven",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/asphalt_02",
+      "sha256": "70ba3edc65525eb4dc366cf010ca7ae0bd34e0251ff0225c2dad627a873d0712",
+      "bytes": 544032,
+      "status": "bundled"
+    },
+    {
+      "id": "forest_ground_04-color.jpg",
+      "path": "materials/forest_ground_04-color.jpg",
+      "category": "surface",
+      "creator": "Poly Haven",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/forest_ground_04",
+      "sha256": "50a4dda30875020c64385261aa7e00e2155b592302fa6794165f58fae73cbd2c",
+      "bytes": 1113899,
+      "status": "bundled"
+    },
+    {
+      "id": "forest_ground_04-normal.jpg",
+      "path": "materials/forest_ground_04-normal.jpg",
+      "category": "surface",
+      "creator": "Poly Haven",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/forest_ground_04",
+      "sha256": "9c3a0200e02ce40edffbbf9f5f623ef08ea9b1b7812b556182ec978f88887151",
+      "bytes": 1326812,
+      "status": "bundled"
+    },
+    {
+      "id": "leafy_grass-color.jpg",
+      "path": "materials/leafy_grass-color.jpg",
+      "category": "surface",
+      "creator": "Poly Haven",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/leafy_grass",
+      "sha256": "cfa40bc9d9417d1852db8753a8d5917f110c40101179f63543c382e39bc05e4a",
+      "bytes": 1195394,
+      "status": "bundled"
+    },
+    {
+      "id": "leafy_grass-normal.jpg",
+      "path": "materials/leafy_grass-normal.jpg",
+      "category": "surface",
+      "creator": "Poly Haven",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/leafy_grass",
+      "sha256": "832328216adc0a7e1f70a31d5ee48c9ab7f2152d83816122736cf42ac4b2ebd6",
+      "bytes": 1466049,
+      "status": "bundled"
+    },
+    {
+      "id": "sky.hdr",
+      "path": "environment/sky.hdr",
+      "category": "environment",
+      "creator": "Poly Haven",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/kloppenheim_06",
+      "sha256": "620cf7fd4b31e602ccb57da492efd43a38cd4b0858206d2475cb1d83a0efb08e",
+      "bytes": 5830386,
+      "status": "bundled"
+    },
+    {
+      "id": "scooter-vespa",
+      "category": "vehicle",
+      "creator": "AXL Visual & Design",
+      "license": "CC BY",
+      "source": "https://sketchfab.com/3d-models/scooter-piaggio-vespa-125-lx-c2f8e53e5ce54c2786e7b95e4ee93f58",
+      "status": "candidate",
+      "note": "Not bundled. Download legitimately; verify individual license, optimize and record attribution."
+    },
+    {
+      "id": "bicycle-collection",
+      "category": "vehicle",
+      "creator": "Nicholas-3D",
+      "license": "CC BY",
+      "source": "https://sketchfab.com/3d-models/bicycle-collection-free-980b7f6ddcfb434cbd347d919ddbef06",
+      "status": "candidate",
+      "note": "Not bundled. Download legitimately; verify individual license, optimize and record attribution."
+    },
+    {
+      "id": "warung-ruko",
+      "category": "architecture",
+      "creator": "alterego.visual",
+      "license": "CC BY",
+      "source": "https://sketchfab.com/3d-models/warungruko-c601faac07ee4f76bd60bc30e0c6cc58",
+      "status": "candidate",
+      "note": "Not bundled. Download legitimately; verify individual license, optimize and record attribution."
+    },
+    {
+      "id": "gerobak-lumpia",
+      "category": "street-prop",
+      "creator": "billionlioe",
+      "license": "CC BY",
+      "source": "https://sketchfab.com/3d-models/gerobak-lumpia-bca4551289cb456dbf2de4ed91e4acfc",
+      "status": "candidate",
+      "note": "Not bundled. Download legitimately; verify individual license, optimize and record attribution."
+    },
+    {
+      "id": "makehuman-core",
+      "category": "character",
+      "creator": "MakeHuman Community",
+      "license": "CC0 core assets",
+      "source": "https://static.makehumancommunity.org/about/license.html",
+      "status": "candidate",
+      "note": "Not bundled. Download legitimately; verify individual license, optimize and record attribution."
+    },
+    {
+      "id": "quaternius-animation",
+      "category": "animation",
+      "creator": "Quaternius",
+      "license": "CC0 free subset",
+      "source": "https://quaternius.com/packs/universalanimationlibrary.html",
+      "status": "candidate",
+      "note": "Not bundled. Download legitimately; verify individual license, optimize and record attribution."
+    }
+  ],
+  "procedural": [
+    {
+      "id": "pedestrian",
+      "category": "character",
+      "source": "core/world/street-props.mjs",
+      "status": "generator",
+      "license": "PILAR code MIT"
+    },
+    {
+      "id": "twoWheeler",
+      "category": "vehicle",
+      "source": "core/world/street-props.mjs",
+      "status": "generator",
+      "license": "PILAR code MIT"
+    },
+    {
+      "id": "foodCart",
+      "category": "street-prop",
+      "source": "core/world/street-props.mjs",
+      "status": "generator",
+      "license": "PILAR code MIT"
+    }
+  ]
+}

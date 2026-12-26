@@ -36,3 +36,14 @@ aslinya tetap milik penerbitnya.
 
 Kalau Bapak/Ibu menemukan aset yang kreditnya kurang atau keliru, mohon kabari lewat
 GitHub Issue supaya segera diperbaiki.
+
+## PILAR Jelajah · Ciremai Drive Lab / Kuningan Virtual City
+
+- Three.js r170 (MIT) dan Blockly 11.2.2 (Apache-2.0), dibundel lokal.
+- Poly Haven (CC0) — HDRI, material dan vegetasi; sumber rinci, perubahan aset,
+  hash dan status kandidat pada `assets/world/catalog.json` dan `assets/world/licenses/`.
+- Model Teslaroy dari pengguna, izin publikasi PILAR dikonfirmasi pemilik proyek.
+  Tidak otomatis dilisensikan ulang untuk redistribusi pihak ketiga.
+- Data peta Kuningan © OpenStreetMap contributors, ODbL 1.0. Database hasil ekstrak
+  tersedia pada `apps/kuningan-virtual-city/data/kuningan.json` dan berlisensi ODbL.
+- Aset prosedural khas kota (fasad, gerobak, manusia, roda dua) dibuat untuk PILAR.

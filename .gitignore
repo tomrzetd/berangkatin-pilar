@@ -9,3 +9,8 @@ native/electron/smoke-out/
 native/android/www/
 native/android/android/
 native/android/node_modules/
+
+# PILAR Jelajah build-local dependencies and standalone exports
+developer/pilar-jelajah/**/node_modules
+developer/pilar-jelajah/**/app.bundle.js
+developer/pilar-jelajah/**/PILAR-Ciremai-Drive-Lab.html

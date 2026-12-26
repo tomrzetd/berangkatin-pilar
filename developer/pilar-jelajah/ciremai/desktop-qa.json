@@ -1,0 +1,39 @@
+{
+  "steering": {
+    "s": 33.67623266453534,
+    "l": -1.776148328437698,
+    "v": 3.1125154786395344,
+    "heading": 0.07280895578403761,
+    "delta": 0.38134312551141386,
+    "roll": -0.007021131262113674,
+    "wheels": [
+      [
+        "WheelFrontR",
+        0.3440437966012504
+      ],
+      [
+        "WheelFrontL",
+        0.42716196786819927
+      ],
+      [
+        "WheelRearL",
+        0
+      ],
+      [
+        "WheelRearR",
+        0
+      ]
+    ]
+  },
+  "blocks": [
+    "pilar_start",
+    "pilar_auto",
+    "pilar_repeat",
+    "pilar_log",
+    "pilar_stop",
+    "pilar_sensor",
+    "pilar_wait"
+  ],
+  "errors": [],
+  "external": []
+}
