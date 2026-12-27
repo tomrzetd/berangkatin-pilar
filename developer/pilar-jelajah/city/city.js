@@ -1,17 +1,17 @@
 import {makeVega,licensePlate,VEHICLE_PROFILES} from '../../../core/world/vehicles.mjs';
 import {wetRoad,rainField} from '../../../core/world/weather.mjs';
-import {createVehicle,stepVehicle,clearAssists} from '../ciremai/vehicle-core.mjs';
+import {createVehicle,stepVehicle,clearAssists,wheelAngles} from '../ciremai/vehicle-core.mjs';
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {RGBELoader} from 'three/addons/loaders/RGBELoader.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {worldAssetURL} from '../../../core/world/assets.mjs';
-import {routeFrom,sampleRoute,createTraffic,stepTraffic,clamp} from '../../../core/world/traffic.mjs';
-import {twoWheeler,foodCart} from '../../../core/world/street-props.mjs';
+import {smoothRoute,sampleRoute,rightCurvature,vehicleRoutePose,createTraffic,stepTraffic,clamp,CITY_TRAFFIC_KINDS} from '../../../core/world/traffic.mjs';
+import {foodCart} from '../../../core/world/street-props.mjs';
 const $=id=>document.getElementById(id),V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 let renderer,scene,cam,controls,city,traffic,route,carPrototype,agents=[],lamps=[],records=[],lastSample=0,paused=false,mode='drive',clock=0,quality='auto',daylight,frameMean=0,frames=0,signalPose,citySky,roadMesh,roadMat,wetFX,rain,player,playerCar,playerVega,playerType='car',weather='clear',hemi,roadNormals,roadRough;
-const state=createVehicle(),keys=new Set();let driveStep=0,driveLook=V(0,1,0),driveCam=0;
+const state=createVehicle(),keys=new Set();let playerShell,playerWheels=[];let driveStep=0,driveLook=V(0,1,0),driveCam=0;
 const rng=(n)=>{let x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x)};
 const mat=(c,r=.8,m=0)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m});
 const widths={primary:7.8,secondary:7,tertiary:6.5,residential:4.8,living_street:3.6,unclassified:5,service:3.2,footway:1.6};
@@ -92,7 +92,7 @@ function buildRoute(){
  // Trim to scene bounds, remove any coincident points.
  pts=pts.filter(p=>p[0]<480&&p[0]>-480&&p[1]<480&&p[1]>-480).filter((p,i,a)=>!i||Math.hypot(p[0]-a[i-1][0],p[1]-a[i-1][1])>.3);
  if(pts.length<4)throw Error('Koridor Siliwangi tidak ditemukan pada snapshot OSM');
- route=routeFrom(pts);
+ route=smoothRoute(pts);
 }
 function makeSignal(){
  const s=route.total*.84;signalPose=sampleRoute(route,s);let yaw=signalPose.yaw;const group=new T.Group();group.rotation.y=yaw;group.position.set(signalPose.x,0,signalPose.z);scene.add(group);
@@ -106,14 +106,24 @@ function makeSignal(){
 function normalizedCar(model){let g=new T.Group(),m=model.clone(true),b=new T.Box3().setFromObject(m),s=b.getSize(V()),c=b.getCenter(V()),f=4.55/s.z;m.scale.setScalar(f);m.position.set(-c.x*f,-b.min.y*f,-c.z*f);g.add(m);g.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=true}});return g}
 const shadowTex=cvtex(128,128,(c,w,h)=>{let g=c.createRadialGradient(w/2,h/2,8,w/2,h/2,61);g.addColorStop(0,'rgba(0,0,0,.62)');g.addColorStop(.5,'rgba(0,0,0,.30)');g.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=g;c.fillRect(0,0,w,h)});
 function blobShadow(parent,kind){const shadow=mesh(new T.PlaneGeometry(kind==='car'?3.1:1.1,kind==='car'?5.2:2.5),new T.MeshBasicMaterial({map:shadowTex,transparent:true,depthWrite:false}),parent);shadow.rotation.x=-Math.PI/2;shadow.position.y=.014}
+// Share each paint material across NPCs; never alter the original player Teslaroy.
+const trafficPaints=[0x9fa7af,0x26343c,0x862c30,0x204d88,0xc8c6bd,0x535752],paintCache=new Map();
+function makeTrafficCar(a){
+ const g=normalizedCar(carPrototype),color=trafficPaints[a.id%trafficPaints.length];g.name='Traffic car '+a.id;g.userData.trafficKind='car';g.userData.wheels=[];
+ g.traverse(o=>{
+  if(o.isMesh){const tint=m=>{if(m.name!=='PILAR deep metallic teal')return m;if(!paintCache.has(color)){const paint=m.clone();paint.color.setHex(color);paint.name='Traffic paint '+color.toString(16);paintCache.set(color,paint)}return paintCache.get(color)};o.material=Array.isArray(o.material)?o.material.map(tint):tint(o.material)}
+  if(/^Wheel(Front|Rear)[LR]$/.test(o.name)){g.userData.wheels.push(o)}
+ });
+ return g
+}
 function makeAgents(){
  for(const g of agents)scene.remove(g);agents=[];
- traffic=createTraffic(route,{count:Number($('density').value),signalAt:route.total*.84,speed:9.7});traffic.green=Number($('green').value);traffic.red=Number($('red').value);
- for(const a of traffic.agents){let g=a.kind==='car'?normalizedCar(carPrototype):twoWheeler(a.kind,[0xc44932,0x567d82,0x707782,0x41484b][a.id%4],false);g.position.y=.06;blobShadow(g,a.kind);agents.push(g);scene.add(g)}
+ traffic=createTraffic(route,{count:Number($('density').value),signalAt:route.total*.84,speed:9.7,kinds:CITY_TRAFFIC_KINDS});traffic.green=Number($('green').value);traffic.red=Number($('red').value);
+ for(const a of traffic.agents){let g=makeTrafficCar(a);g.position.y=.06;blobShadow(g,'car');agents.push(g);scene.add(g)}
  records=[];lastSample=0;drawMetrics();updateAgents(0);
 }
 function updateAgents(dt){
- for(const a of traffic.agents){let g=agents[a.id],p=sampleRoute(route,a.s,1.7);g.position.set(p.x,.06,p.z);g.rotation.y=p.yaw;g.userData.wheels?.forEach(w=>w.rotateX(a.v*dt/.32));}
+ for(const a of traffic.agents){let g=agents[a.id],p=sampleRoute(route,a.s,1.7);g.position.set(p.x,.06,p.z);g.rotation.y=p.yaw;g.userData.wheels.forEach(w=>w.rotateX(a.v*dt/.35));}
 }
 async function loadTrees(loader){
  // Reuse exactly the optimized Ciremai tree asset with independent transforms; limit nearby copies.
@@ -125,16 +135,44 @@ async function loadTrees(loader){
  const sm=new T.SpriteMaterial({map:tex,depthWrite:false,transparent:true,alphaTest:.35});
  for(let i=0;i<60;i++){let p=sampleRoute(route,25+i*(route.total-50)/60,(i%2?1:-1)*(8.5+rng(i)*2));let o=new T.Sprite(sm);let h=6+rng(i+32)*5;o.position.set(p.x,h/2,p.z);o.scale.set(h,h,1);scene.add(o)}
 }
-function resetDrive(){Object.assign(state,createVehicle(VEHICLE_PROFILES[playerType].mass));state.profile=VEHICLE_PROFILES[playerType];state.s=12;state.l=-1.65;state.lane=-1.65;keys.clear();if(player)placePlayer(0,true)}
-function setupPlayer(){player=new T.Group();scene.add(player);playerCar=normalizedCar(carPrototype);playerCar.traverse(o=>{if(o.isMesh)o.castShadow=true});licensePlate(playerCar,-2.29,.48);blobShadow(playerCar,'car');player.add(playerCar);playerVega=makeVega();blobShadow(playerVega.root,'motor');player.add(playerVega.root);chooseVehicle('car')}
+function resetDrive(){driveStep=0;Object.assign(state,createVehicle(VEHICLE_PROFILES[playerType].mass));state.profile=VEHICLE_PROFILES[playerType];state.s=12;state.l=-1.65;state.lane=-1.65;keys.clear();if(player)placePlayer(0,true)}
+function setupPlayer(){
+ player=new T.Group();player.name='PILAR city player';scene.add(player);
+ playerCar=normalizedCar(carPrototype);player.add(playerCar);
+ playerCar.traverse(o=>{if(o.isMesh)o.castShadow=true});player.updateMatrixWorld(true);
+ playerShell=new T.Group();playerShell.position.y=.55;playerCar.add(playerShell);player.updateMatrixWorld(true);
+ const shell=playerCar.getObjectByName('teslaroadsterfix-1@teslaroy');if(shell)playerShell.attach(shell);
+ playerCar.traverse(o=>{if(/^Wheel(Front|Rear)[LR]$/.test(o.name)){
+  const front=o.name.includes('Front'),side=Math.sign(o.getWorldPosition(V()).x);
+  if(front){const f=o.parent.getWorldScale(V()).x,shift=-side*.145/f;o.position.x+=shift;for(const c of o.children)c.position.x-=shift}
+  playerWheels.push({o,q:o.quaternion.clone(),front,side});
+ }});
+ licensePlate(playerShell,-2.29,-.02);blobShadow(playerCar,'car');
+ playerVega=makeVega();blobShadow(playerVega.root,'motor');player.add(playerVega.root);chooseVehicle('car');
+}
 function chooseVehicle(type){if(!player)return;playerType=type;playerCar.visible=type==='car';playerVega.root.visible=type==='vega';$('vehicleType').value=type;resetDrive()}
-function angleDiff(a,b){return Math.atan2(Math.sin(a-b),Math.cos(a-b))}
-function curvature(s){return angleDiff(sampleRoute(route,s+3).yaw,sampleRoute(route,s-3).yaw)/6}
+const curvature=s=>rightCurvature(route,s);
 function cityDistance(s,l){let best=Infinity;if(l>-.15)for(const a of traffic.agents){if(a.s>=s-2)best=Math.min(best,Math.max(0,a.s-s-4.4))}if(traffic.phase!=='green'&&s<traffic.signalAt-.2)best=Math.min(best,Math.max(0,traffic.signalAt-s-3));return best}
 function drivePhysics(dt){const k=curvature(state.s);let ahead=0;for(let i=0;i<=23;i+=4)ahead=Math.max(ahead,Math.abs(curvature(state.s+i)));const event=stepVehicle(state,{mu:weather==='rain'?.45:weather==='fog'?.35:.8,curvature:k,lookCurvature:ahead,distanceAt:cityDistance,obstacleL:0,dynamicCollision:true,roadEnd:route.total,gas:keys.has('w'),brake:keys.has('s'),hardBrake:keys.has(' '),left:keys.has('a'),right:keys.has('d')},dt);if(event==='end'||event==='collision'){$('driveStatus').textContent=event==='end'?'Akhir koridor · Reset':'Berhenti · beri jarak';keys.clear();}}
-function placePlayer(dt,snap=false){if(!player)return;const p=sampleRoute(route,state.s,state.l),yaw=p.yaw+state.heading;player.position.set(p.x,.068,p.z);player.rotation.y=yaw;
- if(playerType==='vega')playerVega.animate(state);else{playerCar.traverse(o=>{if(/^Wheel(Front|Rear)[LR]$/.test(o.name)){if(!o.userData.baseQ)o.userData.baseQ=o.quaternion.clone();const q=new T.Quaternion().setFromAxisAngle(V(0,1,0),o.name.includes('Front')?-state.steer:0);o.quaternion.copy(q).multiply(o.userData.baseQ).multiply(new T.Quaternion().setFromAxisAngle(V(1,0,0),state.traveled/.35))}})}
- if(mode!=='drive')return;const distance=playerType==='vega'?5.8:8.4,dir=V(Math.sin(yaw),0,Math.cos(yaw)),side=V(Math.cos(yaw),0,-Math.sin(yaw)),pos=V(p.x,0,p.z);const q=driveCam===1?pos.clone().addScaledVector(dir,-distance*.75).addScaledVector(side,-4.0).add(V(0,2.6,0)):driveCam===2?pos.clone().addScaledVector(dir,playerType==='vega'?.67:1.8).add(V(0,playerType==='vega'?1.43:1.17,0)):pos.clone().addScaledVector(dir,-distance).add(V(0,3.3,0));const look=pos.clone().addScaledVector(dir,driveCam===1?(cam.aspect<.9?1.9:3.6):driveCam===2?28:16).add(V(0,1.1,0));const a=snap?1:1-Math.exp(-dt*5);cam.position.lerp(q,a);driveLook.lerp(look,a);cam.lookAt(driveLook);const fov=cam.aspect<.9?68:53;if(cam.fov!==fov){cam.fov=fov;cam.updateProjectionMatrix()}
+function placePlayer(dt,snap=false){
+ if(!player)return;const p=vehicleRoutePose(route,state),yaw=p.yaw;
+ player.position.set(p.x,.068,p.z);player.rotation.y=yaw;
+ if(playerType==='vega')playerVega.animate(state);
+ else{
+  const [plus,minus]=wheelAngles(state.steer),spin=new T.Quaternion().setFromAxisAngle(V(1,0,0),state.traveled/.35);
+  for(const w of playerWheels){const angle=w.front?(w.side>0?plus:minus):0;
+   w.o.quaternion.copy(new T.Quaternion().setFromAxisAngle(V(0,1,0),-angle)).multiply(w.q).multiply(spin);
+   w.o.userData.steeringAngle=angle;
+  }
+  playerShell.rotation.x=-state.pitch;playerShell.rotation.z=-state.roll;
+ }
+ if(mode!=='drive')return;
+ const distance=playerType==='vega'?5.6:8.8,dir=V(Math.sin(yaw),0,Math.cos(yaw)),roadDir=V(Math.sin(p.roadYaw),0,Math.cos(p.roadYaw)),side=V(Math.cos(yaw),0,-Math.sin(yaw)),pos=V(p.x,0,p.z);
+ // Match Ciremai's horizon-stable chase camera: partially follow the road,
+ // while visual body/tires retain the true driver heading.
+ const chaseDir=dir.clone().lerp(roadDir,.33).normalize();
+ const q=driveCam===1?pos.clone().addScaledVector(chaseDir,-distance*.8).addScaledVector(side,playerType==='vega'?-3.65:-4.9).add(V(0,playerType==='vega'?2.65:3.25,0)):driveCam===2?pos.clone().addScaledVector(dir,playerType==='vega'?.67:1.8).add(V(0,playerType==='vega'?1.43:1.17,0)):pos.clone().addScaledVector(chaseDir,-distance).addScaledVector(side,.25).add(V(0,3.5,0));
+ const look=pos.clone().addScaledVector(driveCam===2?dir:chaseDir,driveCam===1?(cam.aspect<.9?1.9:3.4):driveCam===2?28:19).add(V(0,1.13,0));const a=snap?1:1-Math.exp(-dt*5.7);cam.position.lerp(q,a);driveLook.lerp(look,a);cam.lookAt(driveLook);const fov=driveCam===2?64:cam.aspect<.9?71:54;if(cam.fov!==fov){cam.fov=fov;cam.updateProjectionMatrix()}
  daylight.position.copy(pos).add(V(65,90,-56));daylight.target.position.copy(pos)
 }
 function setMode(m){mode=m;document.body.dataset.mode=m;['drive','tour'].forEach(id=>$(id).classList.toggle('active',id===m));controls.enabled=m==='tour';keys.clear();$('panel').classList.remove('open');cam.near=.2;cam.updateProjectionMatrix();if(m==='drive'){$('viewTitle').textContent='Jalan Siliwangi';$('viewDetail').textContent='Koridor latihan · WASD / kontrol sentuh';placePlayer(0,true)}else{setTour($('savedView').value)}}
@@ -153,7 +191,7 @@ function applyQuality(){quality=$('quality').value;const low=quality==='low'||(q
 function resize(){const r=$('world').parentElement.getBoundingClientRect();renderer.setSize(r.width,r.height,false);cam.aspect=r.width/r.height;cam.updateProjectionMatrix()}
 let last=performance.now(),acc=0,lastHUD=0;
 function loop(now){requestAnimationFrame(loop);const dt=Math.min(.1,Math.max(0,(now-last)/1000));last=now;clock+=dt;frameMean+=dt;frames++;if(!paused){acc+=dt;while(acc>=1/30){stepTraffic(traffic,1/30);acc-=1/30}updateAgents(dt);if(traffic.elapsed-lastSample>=1){lastSample=traffic.elapsed;records.push({time:Math.round(traffic.elapsed),queue:traffic.queue,passed:traffic.passed,delay:traffic.delay.toFixed(2),phase:traffic.phase,green:traffic.green,red:traffic.red});if(records.length>3600)records.shift()}}
- if(mode==='drive'){driveStep+=dt;while(driveStep>=1/60){drivePhysics(1/60);driveStep-=1/60}placePlayer(dt)}else controls.update();
+ if(mode==='drive'){driveStep+=dt;while(driveStep>=1/120){drivePhysics(1/120);driveStep-=1/120}placePlayer(dt)}else controls.update();
  rain?.update(cam.position,dt);
  if(now-lastHUD>350){lastHUD=now;drawMetrics();$('driveSpeed').textContent=Math.round(state.v*3.6);$('driveSteer').textContent=(state.steer*180/Math.PI).toFixed(1)+'°';$('driveDistance').textContent=Math.round(state.traveled)+' m';$('driveStatus').textContent=state.brake?'Berhenti · Reset / GAS':Number.isFinite(cityDistance(state.s,state.l))&&cityDistance(state.s,state.l)<15?'Jaga jarak':'Manual';$('fps').textContent=Math.round(frames/Math.max(.001,frameMean))+' FPS · WebGL 2 · Lokal';frames=0;frameMean=0}
  wetFX?.update(cam,now,.035,(quality==='high'||quality==='auto'&&innerWidth>=900)&&mode==='drive',[roadMesh,rain?.object].filter(Boolean));renderer.render(scene,cam)
@@ -175,5 +213,5 @@ $('panelToggle').addEventListener('click',()=>{if(matchMedia('(max-width:900px)'
 for(const id of ['green','red'])$(id).addEventListener('input',()=>{$(id+'Val').textContent=$(id).value;if(traffic)traffic[id]=Number($(id).value)});
 $('density').addEventListener('change',()=>traffic&&makeAgents());$('reset').addEventListener('click',()=>{if(traffic){makeAgents();resetDrive()}});$('pause').addEventListener('click',()=>{paused=!paused;$('pause').textContent=paused?'Lanjut':'Jeda'});$('export').addEventListener('click',downloadCSV);$('quality').addEventListener('change',()=>renderer&&applyQuality());window.addEventListener('resize',()=>{if(matchMedia('(max-width:900px)').matches)$('panel').classList.remove('closed');renderer&&resize()});
 $('savedView').onchange=e=>setTour(e.target.value);$('vehicleType').onchange=e=>chooseVehicle(e.target.value);$('weather').onchange=e=>scene&&setCityWeather(e.target.value);$('driveReset').onclick=()=>player&&resetDrive();$('driveCamera').onclick=()=>{if(player){driveCam=(driveCam+1)%3;$('driveCamera').textContent=['Chase','Scenic','Bonnet'][driveCam];placePlayer(0,true)}};$('mapShortcut').onclick=()=>{if(route){$('savedView').value='overview';setMode('tour')}};const keyName=k=>({ArrowUp:'w',ArrowDown:'s',ArrowLeft:'a',ArrowRight:'d'}[k]||k.toLowerCase());function control(k){if(mode!=='drive'||!player)return;state.brake=false;keys.add(k)}addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;const k=keyName(e.key);if(mode==='drive'&&['w','s','a','d',' '].includes(k)){e.preventDefault();control(k)}});addEventListener('keyup',e=>keys.delete(keyName(e.key)));addEventListener('blur',()=>keys.clear());document.addEventListener('visibilitychange',()=>keys.clear());for(const b of document.querySelectorAll('[data-key]')){b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);control(b.dataset.key);b.classList.add('pressed')};for(const ev of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,()=>{keys.delete(b.dataset.key);b.classList.remove('pressed')})}
-window.PILAR_CITY={state,get ready(){return !!player},get mode(){return mode},setMode,chooseVehicle,setCityWeather,resetDrive,get scene(){return scene},get renderer(){return renderer}};
+window.PILAR_CITY={state,get ready(){return !!player},get mode(){return mode},setMode,chooseVehicle,setCityWeather,resetDrive,get scene(){return scene},get pose(){return player&&route?vehicleRoutePose(route,state):null},get player(){return player},get renderer(){return renderer}};
 boot().catch(e=>{console.error(e);loadText('Tidak dapat memuat kota: '+e.message+' · Coba Chrome/Edge dengan WebGL 2 dan buka melalui PILAR Hub.')});

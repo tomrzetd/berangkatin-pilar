@@ -1,7 +1,7 @@
 # PILAR Jelajah
 **Dunia simulasi lokal / lab mobilitas berbasis inkuiri**
 
-PILAR Jelajah adalah nama payung dua map: Ciremai Drive Lab v0.6 dan Kuningan Virtual City alpha 0.2
+PILAR Jelajah adalah nama payung dua map: Ciremai Drive Lab v0.6 dan Kuningan Virtual City alpha 0.2.1
 (rekonstruksi dan lab lalu lintas awal). Buka dari Hub atau
 `apps/pilar-jelajah/index.html`, melalui server statis, GitHub Pages atau
 PILAR Hub Desktop/Android. File individual di repo tidak dirancang dibuka
@@ -112,6 +112,12 @@ kemacetan serta Blockly kendali lampu lalu lintas.
   bidang lokal di sekitar kendaraan; permukaan yang tidak sebidang beralih ke
   refleksi langit. Tidak ada hardware ray tracing atau path tracing penuh.
 - Kota: menu Drive / Virtual Tour; peta tersimpan di Tour dengan legenda.
-  Data geografis tetap OSM lokal. Pejalan kaki/rider NPC tidak dirender. Pengendara Vega yang dipilih pengguna adalah rig prosedural orisinal.
+  Data geografis tetap OSM lokal. NPC lalu lintas hanya berupa mobil dengan variasi cat, tanpa motor atau sepeda tanpa pengendara. Pengendara Vega yang dipilih pengguna tetap memakai rig prosedural orisinal.
 - Donasi bersifat opsional melalui PayPal eksternal, membutuhkan koneksi internet.
   Pemilik akun harus memeriksa kelayakan dan tujuan pembayaran.
+
+### City 0.2.1 · hotfix kemudi dan trafik
+
+- NPC memakai mobil GLB lengkap dengan roda dan enam variasi warna; roda dua NPC dihapus sementara. Vega pribadi dan pengendaranya tetap tersedia.
+- Kemudi memakai konvensi lateral/yaw yang sama dengan Ciremai, sudut roda depan Ackermann, respons bodi, langkah fisika tetap 120 Hz dan kamera chase yang mengikuti arah kendaraan secara halus. Sambungan koridor OSM diperhalus dengan deviasi terbatas 0,65 m; bukan navigasi bebas seluruh jaringan jalan.
+- Uji regresi arah kiri/kanan di empat orientasi dunia, pelepasan kemudi, kontinuitas tikungan, dan trafik pada tiga kepadatan.

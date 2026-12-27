@@ -13,11 +13,41 @@ const root=path.resolve(__dirname,'../..');
  assert(catalog.assets.filter(a=>a.status==='candidate').every(a=>!a.path));
  const d=JSON.parse(fs.readFileSync(path.join(root,'apps/kuningan-virtual-city/data/kuningan.json')));
  assert.equal(d.meta.license,'ODbL-1.0');assert(d.roads.length>100&&d.buildings.length>2000);assert(d.landmarks.some(x=>x.name==='Taman Kota'));
- const {routeFrom,sampleRoute,createTraffic,stepTraffic}=await import('../../core/world/traffic.mjs');
+ const {routeFrom,smoothRoute,sampleRoute,rightCurvature,vehicleRoutePose,angleDiff,createTraffic,stepTraffic,CITY_TRAFFIC_KINDS}=await import('../../core/world/traffic.mjs');
  const r=routeFrom([[0,0],[0,150],[50,350],[50,500]]);assert.equal(sampleRoute(r,10).z,10);
- for(const count of [6,10,18]){const t=createTraffic(r,{count,signalAt:220});t.green=8;t.red=15;let sawRed=false,sawQueue=false;
-  for(let i=0;i<30*240;i++){const old=t.agents.map(a=>a.s);stepTraffic(t,1/30);if(t.phase==='red'){sawRed=true;for(const a of t.agents)assert(!(old[a.id]<t.signalAt-.25&&a.s>=t.signalAt),'red crossing blocked')}sawQueue||=t.queue>0;assert(t.agents.every(a=>Number.isFinite(a.s)&&a.v>=0&&a.s>=0&&a.s<=r.total));const sorted=[...t.agents].sort((a,b)=>a.s-b.s);for(let j=1;j<sorted.length;j++)assert(sorted[j].s-sorted[j-1].s>=1.6,'vehicles remain separated')}
+ // Regression: same steering core as Ciremai, projected onto the actual
+ // Three.js road frame. Test both keyboard directions and heading wrap.
+ const {createVehicle,stepVehicle}=await import('../../developer/pilar-jelajah/ciremai/vehicle-core.mjs');
+ for(const points of [[[0,0],[0,100]],[[0,0],[0,-100]],[[0,0],[-100,0]],[[0,0],[100,0]]]){
+  const straight=smoothRoute(points);
+  for(const sign of [-1,1]){
+   const st=createVehicle();Object.assign(st,{s:12,l:0,v:8});
+   const start=vehicleRoutePose(straight,st),ctx={mu:.8,curvature:0,lookCurvature:0,distanceAt:()=>Infinity,roadEnd:straight.total};
+   for(let i=0;i<72;i++)stepVehicle(st,{...ctx,left:sign<0,right:sign>0},1/120);
+   const end=vehicleRoutePose(straight,st),center=sampleRoute(straight,st.s);
+   const lateral=(end.x-center.x)*(-Math.cos(center.yaw))+(end.z-center.z)*Math.sin(center.yaw);
+   assert(sign*lateral>.2&&sign*st.steer>.05,'physical steering sign');
+   assert(sign*angleDiff(center.yaw,end.yaw)>.05,'visual yaw follows driver direction');
+   assert(Math.sign(angleDiff(start.yaw,end.yaw))===sign);
+   const held=Math.abs(st.steer);for(let i=0;i<120;i++)stepVehicle(st,ctx,1/120);
+   assert(Math.abs(st.steer)<held*.5,'gradual return after release');
+  }
+ }
+ const right=smoothRoute([[0,0],[0,40],[-10,80]]),left=smoothRoute([[0,0],[0,40],[10,80]]);
+ assert(rightCurvature(right,40)>0&&rightCurvature(left,40)<0);
+ let pts=[];for(const id of ['533768481','620522418','620522412','533768465','533768520','533768463']){let q=d.roads.find(r=>r.id===id).points.slice();if(id==='533768520')q.reverse();if(pts.length&&Math.hypot(pts.at(-1)[0]-q[0][0],pts.at(-1)[1]-q[0][1])<.5)q.shift();pts.push(...q)}
+ pts=pts.filter(p=>p[0]<480&&p[0]>-480&&p[1]<480&&p[1]>-480).filter((p,i,a)=>!i||Math.hypot(p[0]-a[i-1][0],p[1]-a[i-1][1])>.3);
+ const cityRoute=smoothRoute(pts),raw=routeFrom(pts);assert(Math.abs(cityRoute.total-raw.total)<4);
+ const distanceToRoad=p=>Math.min(...pts.slice(1).map((b,i)=>{const a=pts[i],dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((p.x-a[0])*dx+(p.z-a[1])*dz)/(dx*dx+dz*dz)));return Math.hypot(p.x-a[0]-dx*t,p.z-a[1]-dz*t)}));
+ for(let s=0;s<cityRoute.total-.1;s+=.1){const a=sampleRoute(cityRoute,s),b=sampleRoute(cityRoute,s+.1);assert(distanceToRoad(a)<.66,'rounded path remains on mapped road');assert(Math.abs(angleDiff(b.yaw,a.yaw))<.025,'no abrupt yaw at joins');assert(Number.isFinite(rightCurvature(cityRoute,s)))}
+ assert.deepEqual(CITY_TRAFFIC_KINDS,['car']);
+ const cfg=createTraffic(r,{count:6,kinds:['car','motor','bike']});
+ assert.deepEqual(cfg.agents.map(a=>a.kind),['car','motor','bike','car','motor','bike']);
+ assert.throws(()=>createTraffic(r,{kinds:[]}),TypeError);
+
+ for(const count of [6,10,18]){const t=createTraffic(r,{count,signalAt:220,kinds:CITY_TRAFFIC_KINDS});assert.equal(t.agents.length,count);assert(t.agents.every(a=>a.kind==='car'),'No riderless two-wheeler NPCs');t.green=8;t.red=15;let sawRed=false,sawQueue=false;
+  for(let i=0;i<30*240;i++){const old=t.agents.map(a=>a.s);stepTraffic(t,1/30);if(t.phase==='red'){sawRed=true;for(const a of t.agents)assert(!(old[a.id]<t.signalAt-.25&&a.s>=t.signalAt),'red crossing blocked')}sawQueue||=t.queue>0;assert(t.agents.every(a=>Number.isFinite(a.s)&&a.v>=0&&a.s>=0&&a.s<=r.total));const sorted=[...t.agents].sort((a,b)=>a.s-b.s);for(let j=1;j<sorted.length;j++)assert(sorted[j].s-sorted[j-1].s >=4.55-1e-6,'cars remain separated')}
   assert(sawRed&&sawQueue&&t.passed>0&&t.delay>0)
  }
- console.log('PASS 15 reusable assets, ODbL snapshot, traffic signal and following · 3 densities');
+ console.log('PASS 15 reusable assets, ODbL snapshot, traffic signal and car-only following · 3 densities · steering/yaw in 4 directions, OSM corner continuity');
 })().catch(e=>{console.error(e);process.exit(1)})

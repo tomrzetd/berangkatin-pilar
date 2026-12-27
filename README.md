@@ -178,7 +178,7 @@ Buka **PILAR Jelajah** dari Hub atau `apps/pilar-jelajah/index.html`.
   acak, safe autonomous driving berbasis aturan, HUD keputusan AI dan praktikum.
 - **Kuningan Virtual City alpha 0.2**: 174 ruas jalan, 2.860 tapak bangunan OSM,
   dua mode Drive dan Virtual Tour, peta tersimpan, opsi kendaraan dan cuaca,
-  detail jalan/fasad/atap, eksperimen lalu lintas tanpa pejalan kaki/rider NPC (pengendara Vega pilihan saja).
+  detail jalan/fasad/atap, eksperimen lalu lintas mobil NPC dengan variasi cat; tanpa sepeda/motor kosong (Vega berpengendara khusus pemain).
   Kedua map memakai PBR + Fresnel dan refleksi planar jalan basah pada tier
   tinggi; belum merupakan path tracing penuh atau peta fotorealistis lengkap.
 - **PILAR World Asset Library**: `assets/world/`, dengan katalog lisensi, hash,
