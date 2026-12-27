@@ -12,7 +12,7 @@ import {CITY_LIMIT,FOOTPRINTS,NPC_LANE,ROAD_WIDTHS,createCityWorld,resetFreeVehi
 import {foodCart} from '../../../core/world/street-props.mjs';
 const $=id=>document.getElementById(id),V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 let renderer,scene,cam,controls,city,traffic,route,carPrototype,carLodPrototype,agents=[],lamps=[],records=[],lastSample=0,paused=false,mode='drive',clock=0,quality='auto',daylight,frameMean=0,frames=0,signalPose,citySky,roadMesh,roadMat,wetFX,rain,player,playerCar,playerVega,playerType='car',weather='clear',hemi,roadNormals,roadRough;
-const state=createVehicle(),keys=new Set();let playerShell,playerWheels=[],world,probe,selection=null,selectionMarker,reflectionMaterials=[],mapBase,orbitYaw=0,orbitPitch=.36,orbitZoom=1,shadowStamp=0,lastShadowPos=V(1e6,0,0);let driveStep=0,driveLook=V(0,1,0),driveCam=0;
+const state=createVehicle(),keys=new Set();let playerShell,playerWheels=[],world,probe,selection=null,selectionMarker,spawnPose=null,reflectionMaterials=[],mapBase,orbitYaw=0,orbitPitch=.36,orbitZoom=1,shadowStamp=0,lastShadowPos=V(1e6,0,0);let driveStep=0,driveLook=V(0,1,0),driveCam=0;
 const rng=(n)=>{let x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x)};
 const mat=(c,r=.8,m=0)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m});
 const widths=ROAD_WIDTHS;
@@ -157,7 +157,7 @@ async function loadTrees(loader){
 }
 function resetDrive(p=null){
  driveStep=0;const start=sampleRoute(route,9);
- const target=p||world.placement(start.x,start.z,FOOTPRINTS[playerType],npcVolumes(),12)||world.placement(start.x,start.z,FOOTPRINTS[playerType],[],12);
+ const target=p||spawnPose||world.placement(start.x,start.z,FOOTPRINTS[playerType],npcVolumes(),12)||world.placement(start.x,start.z,FOOTPRINTS[playerType],[],12);
  if(!target)return false;
  if(world.hit(target,FOOTPRINTS[playerType],npcVolumes())){setStatus('Lokasi belum bebas');return false}
  resetFreeVehicle(state,target,VEHICLE_PROFILES[playerType]);keys.clear();if(player)placePlayer(0,true);return true
@@ -185,7 +185,7 @@ function setupPlayer(){
 function chooseVehicle(type){
  if(!player||!FOOTPRINTS[type])return;const prev=playerType;playerType=type;
  const p={x:state.x,z:state.z,yaw:state.yaw};
- if(!resetDrive(p)&&!resetDrive()){playerType=prev;$('vehicleType').value=prev;return}
+ if(!resetDrive(p)){playerType=prev;$('vehicleType').value=prev;setStatus('Ruang tidak cukup untuk kendaraan ini');return}
  playerCar.visible=type==='car';playerVega.root.visible=type==='vega';$('vehicleType').value=type;placePlayer(0,true)
 }
 function drivePhysics(dt){
@@ -211,19 +211,20 @@ function placePlayer(dt,snap=false){
 function selectRoad(x,z,radius=12,flip=false){
  const p=world.placement(x,z,FOOTPRINTS[playerType],npcVolumes(),radius,flip);
  selection=p?{...p,clickX:x,clickZ:z,radius,flip}:null;
- $('putHere').disabled=!p;$('flipSpawn').disabled=!p;$('pickStatus').textContent=p?p.roadName+' · lokasi siap':'Pilih ruas jalan yang cukup lebar dan bebas kendaraan.';
+ $('putHere').disabled=!p;$('flipSpawn').disabled=!p;$('pickStatus').textContent=p?p.roadName+' · titik siap (lihat penanda)':'Pilih ruas jalan yang cukup lebar dan bebas kendaraan.';
  if(selectionMarker){selectionMarker.visible=!!p&&mode==='tour';if(p){selectionMarker.position.set(p.x,.105,p.z);selectionMarker.rotation.y=p.yaw}}
  return !!p
 }
 function putHere(){
- if(!selection)return;const p=world.placement(selection.clickX,selection.clickZ,FOOTPRINTS[playerType],npcVolumes(),selection.radius,selection.flip);
- if(!p||!resetDrive(p)){$('pickStatus').textContent='Lokasi terhalang kendaraan. Pilih lagi.';return}
- driveCam=0;orbitYaw=0;orbitPitch=.36;orbitZoom=1;$('driveCamera').textContent='Chase';setMode('drive');selection=null;selectionMarker.visible=false;$('putHere').disabled=true;$('flipSpawn').disabled=true;$('pickStatus').textContent='Klik jalan di scene atau peta.';setStatus('Lokasi dipindahkan');
+ if(!selection)return false;const p={...selection};
+ if(!resetDrive(p)){$('pickStatus').textContent='Titik terhalang sementara. Tunggu atau pilih ruas lain.';return false}
+ spawnPose={x:p.x,z:p.z,yaw:p.yaw,roadName:p.roadName};
+ driveCam=0;orbitYaw=0;orbitPitch=.36;orbitZoom=1;$('driveCamera').textContent='Chase';setMode('drive');selection=null;selectionMarker.visible=false;$('putHere').disabled=true;$('flipSpawn').disabled=true;$('pickStatus').textContent='Klik jalan di scene atau peta.';setStatus('Mulai dari '+p.roadName);drawMap();return true;
 }
 function setMode(m){
  mode=m;document.body.dataset.mode=m;['drive','tour'].forEach(id=>$(id).classList.toggle('active',id===m));controls.enabled=m==='tour';keys.clear();$('panel').classList.remove('open');
  if(selectionMarker)selectionMarker.visible=m==='tour'&&!!selection;cam.near=.2;cam.updateProjectionMatrix();
- if(m==='drive'){cam.fov=cam.aspect<.9?70:54;cam.updateProjectionMatrix();$('viewDetail').textContent='Berkendara bebas · WASD / sentuh';placePlayer(0,true)}
+ if(m==='drive'){cam.fov=cam.aspect<.9?70:54;cam.updateProjectionMatrix();$('viewTitle').textContent='Kuningan · Drive';$('viewDetail').textContent='Berkendara bebas · WASD / sentuh';placePlayer(0,true);drawMap()}
  else{state.v=0;state.throttle=0;cam.fov=53;cam.updateProjectionMatrix();setTour($('savedView').value)}
 }
 function setTour(id){
@@ -246,7 +247,7 @@ function drawMap(){
  const c=$('map'),x=c.getContext('2d'),w=c.width,h=c.height,f=p=>mapXY(p[0],p[1],w,h);
  if(!mapBase){mapBase=document.createElement('canvas');mapBase.width=w;mapBase.height=h;const b=mapBase.getContext('2d');b.fillStyle='#172924';b.fillRect(0,0,w,h);b.fillStyle='#3c5148';for(const o of city.buildings){b.beginPath();o.points.forEach((p,i)=>{let q=f(p);i?b.lineTo(...q):b.moveTo(...q)});b.closePath();b.fill()}b.strokeStyle='#82958b';b.lineWidth=1;for(const r of city.roads){b.beginPath();r.points.forEach((p,i)=>{let q=f(p);i?b.lineTo(...q):b.moveTo(...q)});b.stroke()}b.strokeStyle='#c4e9a2';b.lineWidth=1.6;b.beginPath();route.points.forEach((p,i)=>{let q=f(p);i?b.lineTo(...q):b.moveTo(...q)});b.stroke();for(const l of city.landmarks){let q=f(l.point);b.fillStyle='#74bfde';b.fillRect(q[0]-1.6,q[1]-1.6,3.2,3.2)}}
  x.drawImage(mapBase,0,0);for(const a of traffic.agents){let q=npcPose(a);x.fillStyle='#f4d9a2';x.beginPath();x.arc(...f([q.x,q.z]),2,0,7);x.fill()}
- if(player&&Number.isFinite(state.x)){const q=f([state.x,state.z]);x.fillStyle='#f58c44';x.beginPath();x.arc(...q,3.5,0,7);x.fill();x.strokeStyle='#f58c44';x.lineWidth=2;x.beginPath();x.moveTo(...q);x.lineTo(q[0]+Math.sin(state.yaw)*7,q[1]+Math.cos(state.yaw)*7);x.stroke()}
+ if(player&&Number.isFinite(state.x)){const near=world.nearest(state.x,state.z,12);$('mapRoad').textContent=near?.road.name||'Jalan lokal';const q=f([state.x,state.z]);x.fillStyle='#f58c44';x.beginPath();x.arc(...q,4,0,7);x.fill();x.strokeStyle='#fff3d5';x.lineWidth=1;x.stroke();x.strokeStyle='#f58c44';x.lineWidth=2;x.beginPath();x.moveTo(...q);x.lineTo(q[0]+Math.sin(state.yaw)*7,q[1]+Math.cos(state.yaw)*7);x.stroke()}
  if(selection){const q=f([selection.x,selection.z]);x.strokeStyle='#d9f7a4';x.lineWidth=2;x.beginPath();x.arc(...q,5,0,7);x.stroke()}
 }
 function drawMetrics(){
@@ -312,10 +313,10 @@ function endPointer(e,cancel=false){
 }
 canvas.addEventListener('pointerup',e=>endPointer(e));canvas.addEventListener('pointercancel',e=>endPointer(e,true));
 canvas.addEventListener('wheel',e=>{if(mode==='drive'&&driveCam!==2){e.preventDefault();orbitZoom=clamp(orbitZoom*Math.exp(e.deltaY*.001),.52,2.5)}},{passive:false});
-$('map').addEventListener('click',e=>{if(mode!=='tour')return;const r=e.currentTarget.getBoundingClientRect();selectRoad(((e.clientX-r.left)/r.width-.5)*1040,((e.clientY-r.top)/r.height-.5)*1040,25)});
+$('map').addEventListener('click',e=>{if(mode==='drive'){$('savedView').value='driver';setMode('tour');return}const r=e.currentTarget.getBoundingClientRect();selectRoad(((e.clientX-r.left)/r.width-.5)*1040,((e.clientY-r.top)/r.height-.5)*1040,25)});
 const keyName=k=>({ArrowUp:'w',ArrowDown:'s',ArrowLeft:'a',ArrowRight:'d'}[k]||k.toLowerCase());function control(k){if(!player)return;keys.add(k)}
 addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;const k=keyName(e.key);if(['w','s','a','d',' ','q','e'].includes(k)){e.preventDefault();control(k)}});addEventListener('keyup',e=>keys.delete(keyName(e.key)));
 function releaseKeys(){keys.clear();document.querySelectorAll('.pressed').forEach(b=>b.classList.remove('pressed'))}addEventListener('blur',releaseKeys);document.addEventListener('visibilitychange',releaseKeys);
 for(const b of document.querySelectorAll('[data-key]')){b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);control(b.dataset.key);b.classList.add('pressed')};for(const ev of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,()=>{keys.delete(b.dataset.key);b.classList.remove('pressed')})}
-window.PILAR_CITY={state,get ready(){return !!player&&Number.isFinite(state.x)&&$('loading').hidden},get mode(){return mode},setMode,chooseVehicle,setCityWeather,resetDrive,selectRoad,putHere,get selection(){return selection},get world(){return world},get pose(){return player?{x:state.x,z:state.z,yaw:state.yaw}:null},get player(){return player},get scene(){return scene},get renderer(){return renderer},get camera(){return cam},get traffic(){return traffic},get probe(){return probe}};
+window.PILAR_CITY={state,get ready(){return !!player&&Number.isFinite(state.x)&&$('loading').hidden},get mode(){return mode},setMode,chooseVehicle,setCityWeather,resetDrive,selectRoad,putHere,get selection(){return selection},get spawnPose(){return spawnPose&&{...spawnPose}},get world(){return world},get pose(){return player?{x:state.x,z:state.z,yaw:state.yaw}:null},get player(){return player},get scene(){return scene},get renderer(){return renderer},get camera(){return cam},get traffic(){return traffic},get probe(){return probe}};
 boot().catch(e=>{console.error(e);loadText('Tidak dapat memuat kota: '+e.message+' · Coba Chrome/Edge dengan WebGL 2 dan buka melalui PILAR Hub.')});

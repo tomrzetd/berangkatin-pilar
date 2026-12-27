@@ -1,7 +1,7 @@
 # PILAR Jelajah
 **Dunia simulasi lokal / lab mobilitas berbasis inkuiri**
 
-PILAR Jelajah adalah nama payung dua map: Ciremai Drive Lab v0.6 dan Kuningan Virtual City alpha 0.3
+PILAR Jelajah adalah nama payung dua map: Ciremai Drive Lab v0.6.2 dan Kuningan Virtual City alpha 0.3.1
 (rekonstruksi dan lab lalu lintas awal). Buka dari Hub atau
 `apps/pilar-jelajah/index.html`, melalui server statis, GitHub Pages atau
 PILAR Hub Desktop/Android. File individual di repo tidak dirancang dibuka
@@ -127,3 +127,10 @@ kemacetan serta Blockly kendali lampu lalu lintas.
 - Refleksi: shader permukaan basah Schlick/Fresnel, noise genangan dua skala, gelombang, filter lima tap, transisi batas UV dan render target mengikuti aspek. Probe kubus lokal pada material cat/metal/kaca pemain di City, capture per-face bertahap (6 sisi, double buffer), HDRI sebagai fallback; tidak dikombinasikan dengan pass planar hujan dalam frame yang sama. Ini PBR/refleksi raster, **bukan hardware ray tracing**.
 - LOD mobil NPC turunan Teslaroy asli (72.768 menjadi 14.680 segitiga, ~80% lebih sedikit), jarak adaptif dan hysteresis. Batching geometri jalan/bangunan tetap dipakai; peta statis dicache di canvas, bayangan diperbarui sesuai posisi dan interval. Performa HP fisik perlu diuji lebih lanjut. Analisis teknis arsip referensi Eden Falls mengilhami probe lokal dan pembatasan update; kode/asset game tidak dipakai.
 - Kanal dukungan sukarela QRIS dan PayPal hanya ada di README.
+
+### Ciremai 0.6.2 / City 0.3.1 · prediksi jalur dan titik keberangkatan
+
+- Ciremai: sensor memakai selubung bodi kendaraan berdasarkan yaw, lebar/panjang dan margin penghalang; ACC menilai sapuan lintasan, AEB antisipatif, batas langkah independen agar autopilot tidak maju melewati jarak aman. Guard adalah batas numerik edukatif bila model rem tidak cukup; bukan jaminan keselamatan di kendaraan nyata. Penghalang statis boleh dilewati saat lajur alternatif aman; satwa memesan kedua lajur sampai penyeberangan selesai.
+- HUD dan overlay 3D PILAR memperlihatkan prediksi pengendali asli (simulasi klon state, horizon 8 detik), batas lintasan, panah, target bumper dan kotak objek sensor. Biru: jalur; hijau: perubahan lajur; amber: pengereman/berhenti. Tidak memakai UI atau aset sistem kendaraan komersial. Prediksi menyimpan asumsi satwa belum selesai menyeberang.
+- City: Put Here memindah model dan state fisika ke **pose penanda yang sama** (snap ke ruas yang dapat dilalui), lalu masuk Drive. Jika titik terisi NPC, tidak memindahkan ke titik lain diam-diam. Reset Drive mengulang pose keberangkatan terpilih; pergantian mode mempertahankan posisi; pergantian tipe kendaraan ditolak bila footprint baru tidak muat. Mini-map dan legenda tetap terlihat saat Drive; sentuh untuk kembali ke Tour.
+- Uji regresi: 39 kasus tambahan sensor footprint, termasuk rem terlambat, tiga nilai grip, dua kendaraan dan 18 keberhasilan menghindar; prediksi tidak memutasi state asli.

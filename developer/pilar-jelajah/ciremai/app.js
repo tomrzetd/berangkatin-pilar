@@ -3,7 +3,7 @@ import {wetRoad} from '../../../core/world/weather.mjs';
 import {createAnimal,SPECIES} from '../../../core/world/wildlife.mjs';
 import {worldAssetURL} from '../../../core/world/assets.mjs';
 import * as THREE from 'three';
-import {createVehicle,clearAssists,enableAutonomy,stepVehicle,wheelAngles,stoppingDistance,safeCurveSpeed} from './vehicle-core.mjs';
+import {createVehicle,clearAssists,enableAutonomy,stepVehicle,wheelAngles,stoppingDistance,safeCurveSpeed,isAutonomous,obstacleDistance,predictTrajectory} from './vehicle-core.mjs';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {RGBELoader} from 'three/addons/loaders/RGBELoader.js';
 import {Sky} from 'three/addons/objects/Sky.js';
@@ -419,7 +419,7 @@ async function buildWorld(){
  loadProgress(55,'Memuat model pohon, perdu, pakis, rumput dan batu');await new Promise(r=>setTimeout(r,25));await vegetationV2();
  // Road obstacle is a traffic barricade with reflective bands, not a crash target.
  const obs=new THREE.Group();const base=new THREE.Mesh(new THREE.BoxGeometry(1.75,.85,.30),new THREE.MeshStandardMaterial({color:0xc2bfb0,roughness:.82}));base.position.y=.55;base.castShadow=true;obs.add(base);
- for(let j=0;j<5;j++){let band=new THREE.Mesh(new THREE.BoxGeometry(.19,.15,.037),new THREE.MeshStandardMaterial({color:0xc74b24,emissive:0x381204,roughness:.62}));band.position.set(-.7+j*.35,.78,.17);band.rotation.z=.30;obs.add(band)}let footM=new THREE.MeshStandardMaterial({color:0x5b6259,roughness:.92});for(let j of [-.65,.65]){let f=new THREE.Mesh(new THREE.BoxGeometry(.36,.12,.8),footM);f.position.set(j,.06,0);obs.add(f)}obstacle=obs;obstacle.position.copy(roadPoint(routeD(obstacleS),obstacleL));scene.add(obstacle);makeRain();
+ for(let j=0;j<5;j++){let band=new THREE.Mesh(new THREE.BoxGeometry(.19,.15,.037),new THREE.MeshStandardMaterial({color:0xc74b24,emissive:0x381204,roughness:.62}));band.position.set(-.7+j*.35,.78,.17);band.rotation.z=.30;obs.add(band)}let footM=new THREE.MeshStandardMaterial({color:0x5b6259,roughness:.92});for(let j of [-.65,.65]){let f=new THREE.Mesh(new THREE.BoxGeometry(.36,.12,.8),footM);f.position.set(j,.06,0);obs.add(f)}obstacle=obs;obstacle.position.copy(roadPoint(routeD(obstacleS),obstacleL));obstacle.rotation.y=Math.atan2(roadDx(routeD(obstacleS)),-1);scene.add(obstacle);makeRain();
  loadProgress(76,'Memuat mobil Teslaroy · permukaan CAD diperbaiki');const car=await new GLTFLoader().loadAsync(asset('teslaroy-roadworthy.glb'));model=car.scene;model.updateMatrixWorld(true);let box=new THREE.Box3().setFromObject(model);let size=box.getSize(V()),center=box.getCenter(V());const f=4.55/size.z;model.scale.setScalar(f);model.position.set(-center.x*f,-box.min.y*f,-center.z*f); // local front is +Z
  // Source: user's teslaroy.glb. Original CAD model material areas were
  // assigned and wheel pivots aligned in the offline GLB preparation step.
@@ -444,7 +444,7 @@ async function buildWorld(){
  root.updateMatrixWorld(true);
  licensePlate(bodyVisual,-2.29,-.02);vega=makeVega();root.add(vega.root);vega.root.visible=false;
  animals=SPECIES.map(a=>{const m=createAnimal(a.kind);scene.add(m.root);return {...a,...m}});
- const lineGeo=new THREE.BufferGeometry();lineGeo.setAttribute("position",new THREE.BufferAttribute(new Float32Array(51*3),3));aiRoute=new THREE.Line(lineGeo,new THREE.LineBasicMaterial({color:0x8cf5ba,transparent:true,opacity:.9,depthTest:true}));aiRoute.frustumCulled=false;aiRoute.visible=false;scene.add(aiRoute);
+ aiRoute=makeGuide();scene.add(aiRoute);
  const shadowCanvas=document.createElement('canvas');shadowCanvas.width=shadowCanvas.height=128;let sc=shadowCanvas.getContext('2d'),grad=sc.createRadialGradient(64,64,2,64,64,62);grad.addColorStop(0,'rgba(0,0,0,.65)');grad.addColorStop(.5,'rgba(0,0,0,.38)');grad.addColorStop(1,'rgba(0,0,0,0)');sc.fillStyle=grad;sc.fillRect(0,0,128,128);let shadow=new THREE.Mesh(new THREE.PlaneGeometry(3.3,6.2),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(shadowCanvas),transparent:true,depthWrite:false}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.028;root.add(shadow);carShadow=shadow;
  setQuality($('quality').value);setWeather('dry');placeCar(0,true);updateVegetation();loadProgress(97,'Menyiapkan instrumen dan Blockly');renderer.render(scene,camera);drawGraph();worldReady=true;last=lastFPS=performance.now();frames=0;$('load').style.display='none';$('renderStatus').textContent='WebGL 2 · '+({high:'Detail',balanced:'Seimbang',low:'Ringan'}[quality]);requestAnimationFrame(loop);
 }
@@ -454,8 +454,15 @@ function clearHazard(){if(hazard)hazard.animal.root.visible=false;hazard=null;}
 function spawnWildlife(force=false){if(trial||!animals.length||hazard||!$('wildlife').checked)return;const d=Math.max(27,state.stopDistance+state.v*1.25+12);let s=state.s+d+Math.random()*12;if(s>TOTAL-22)return;if($('obstacle').checked&&s>obstacleS-15&&state.s<obstacleS-15)s=Math.min(s,obstacleS-22);if(s-state.s<d*.65)return;const animal=animals[Math.floor(Math.random()*animals.length)],side=Math.random()<.5?-1:1;hazard={animal,s,l:side*4.8,side,age:0,phase:'approach'};animal.root.visible=true;toast(animal.name+' terlihat di tepi jalan — beri jalan.');renderDirty=true;}
 function advanceWildlife(dt){if(trial||!$('wildlife').checked){clearHazard();return}if(!hazard){if(state.v>2&&state.s>=nextHazard)spawnWildlife();return}hazard.age+=dt;const d=hazard.s-state.s;let moving=hazard.phase!=='wait';if(hazard.phase==='approach'){hazard.l-=hazard.side*2.2*dt;if(Math.abs(hazard.l)<.9){hazard.phase='wait';hazard.l=hazard.side*.9;hazard.wait=0;}}else if(hazard.phase==='wait'){hazard.wait+=dt;if((d<14&&state.v<.8)||hazard.wait>12||d<5){hazard.phase='cross';moving=true;}}else hazard.l-=hazard.side*2.6*dt;const dRoad=routeD(hazard.s),p=roadPoint(dRoad,hazard.l);hazard.animal.root.position.copy(p);hazard.animal.root.rotation.y=Math.atan2(roadDx(dRoad),-1)+hazard.side*Math.PI/2;hazard.animal.animate(hazard.age,moving);if(hazard.l*hazard.side < -5||d< -5){clearHazard();nextHazard=state.s+110+Math.random()*170;}}
 function wildlifeNear(){return !!hazard&&hazard.s>=state.s-1&&hazard.s-state.s<120;}
-function distanceAt(s,l){if(trial)return Infinity;const fixed=$('obstacle').checked&&Math.abs(l-obstacleL)<=1.58&&s<=obstacleS+1?Math.max(0,obstacleS-s-2.35):Infinity;const wild=hazard&&hazard.s>=s-1?Math.max(0,hazard.s-s-(vehicleType==='vega'?1.3:2.5)):Infinity;return Math.min(fixed,wild)}
-function distanceSensor(){return distanceAt(state.s,state.l)}
+function distanceAt(s,l,heading=0){
+ if(trial)return Infinity;
+ const moto=vehicleType==='vega',w=moto?.50:1.12,a=moto?1.05:2.28;
+ const fixed=$('obstacle').checked?obstacleDistance(s,l,heading,obstacleS,obstacleL,w,a):Infinity;
+ // A crossing reserves both lanes until the animal has actually left the road.
+ const wild=hazard&&hazard.s>=s-1?Math.max(0,hazard.s-s-a-.7):Infinity;
+ return Math.min(fixed,wild)
+}
+function distanceSensor(){return distanceAt(state.s,state.l,state.heading)}
 function roadCurvature(d){const dx=roadDx(d),dd=(roadDx(d+.6)-roadDx(d-.6))/1.2;return dd/Math.pow(1+dx*dx,1.5)}
 function upcomingCurvature(s=state.s){let peak=0;for(let m=0;m<=42;m+=7)peak=Math.max(peak,Math.abs(roadCurvature(routeD(s+m))));return peak}
 function resetState(notice=true){
@@ -470,13 +477,59 @@ function endProgram(msg='Program selesai'){
  runner=null;$('runState').textContent=msg;$('run').disabled=false;$('stopProg').disabled=true;
  try{workspace.highlightBlock(null)}catch{}if(state.mode==='program'){state.mode='cruise';state.target=0;state.brake=true;clearAssists(state)}
 }
+function driveContext(v){return {mu:MU[surface],curvature:roadCurvature(routeD(v.s)),lookCurvature:upcomingCurvature(v.s),distanceAt,
+ obstacleS,obstacleL,wildlifeActive:!!hazard&&hazard.s>=v.s-1&&hazard.s-v.s<120,roadEnd:TOTAL,
+ gas:keys.has('w'),brake:keys.has('s'),hardBrake:keys.has(' '),left:keys.has('a'),right:keys.has('d')}}
 function physics(dt){
  advanceWildlife(dt);
- const event=stepVehicle(state,{mu:MU[surface],curvature:roadCurvature(routeD(state.s)),lookCurvature:upcomingCurvature(),distanceAt,
-  obstacleS,obstacleL,wildlifeActive:wildlifeNear(),roadEnd:TOTAL,gas:keys.has('w'),brake:keys.has('s'),hardBrake:keys.has(' '),left:keys.has('a'),right:keys.has('d')},dt);
+ const event=stepVehicle(state,driveContext(state),dt);
  if(event==='collision'){toast(wildlifeNear()?'Simulasi dihentikan sebelum kontak satwa. Uji ulang jarak aman.':'Rintangan tercapai — kendaraan dihentikan. Uji AEB, ACC atau pindah lajur.');if(runner)endProgram('Rintangan tercapai')}
  if(event==='end'){if(runner)endProgram('Akhir lintasan');if(trial)finishTrial(false)}
  if(trial)trialTick();
+}
+// Original PILAR navigation overlay, projected into world coordinates. Each
+// trace is generated by stepping a clone of the actual active controller.
+let guideStamp=-Infinity,guideWasAuto=false;
+function makeGuide(){
+ const group=new THREE.Group();group.name='PILAR · Prediksi jalur';group.visible=false;
+ const capacity=90;
+ function geometry(n){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(n*3),3).setUsage(THREE.DynamicDrawUsage));g.setDrawRange(0,0);return g}
+ const g=geometry(capacity*2),indices=[];
+ for(let i=0;i<capacity-1;i++){let a=i*2;indices.push(a,a+1,a+2,a+1,a+3,a+2)}
+ g.setIndex(indices);
+ const ribbon=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0x60ddf2,transparent:true,opacity:.24,depthWrite:false,side:THREE.DoubleSide,toneMapped:false,polygonOffset:true,polygonOffsetFactor:-1}));ribbon.frustumCulled=false;group.add(ribbon);
+ const edgeMat=new THREE.LineBasicMaterial({color:0x8df0ff,transparent:true,opacity:.95,toneMapped:false,depthWrite:false});
+ const edges=new THREE.LineSegments(geometry(capacity*4),edgeMat);edges.frustumCulled=false;group.add(edges);
+ const arrows=new THREE.LineSegments(geometry(capacity*4),edgeMat);arrows.frustumCulled=false;group.add(arrows);
+ const ring=new THREE.Mesh(new THREE.RingGeometry(.73,.9,48),new THREE.MeshBasicMaterial({color:0x8df0ff,transparent:true,opacity:.95,side:THREE.DoubleSide,depthWrite:false,toneMapped:false}));ring.rotation.x=-Math.PI/2;group.add(ring);
+ const target=new THREE.Mesh(new THREE.ConeGeometry(.24,.55,4),ring.material);target.rotation.z=Math.PI;group.add(target);
+ const box=new THREE.BoxHelper(obstacle,0xffb15a);box.material.toneMapped=false;box.material.depthWrite=false;box.visible=false;group.add(box);
+ group.userData={ribbon,edges,arrows,ring,target,box};return group
+}
+function updateGuide(force=false){
+ if(!aiRoute)return;const active=isAutonomous(state),now=performance.now(),was=guideWasAuto;
+ aiRoute.visible=active;guideWasAuto=active;if(!active)return;
+ if(!force&&was&&now-guideStamp<100)return;guideStamp=now;
+ const p=predictTrajectory(state,driveContext),{ribbon,edges,arrows,ring,target,box}=aiRoute.userData;
+ const points=p.points.slice(0,89),col=state.safetyHold||state.aebLatched||p.holding?0xffaa61:state.avoidPhase==='passing'||state.avoidPhase==='returning'?0x80f5ac:0x72e5ff;
+ ribbon.material.color.setHex(col);edges.material.color.setHex(col);ring.material.color.setHex(col);
+ const rw=ribbon.geometry.attributes.position,ed=edges.geometry.attributes.position,ar=arrows.geometry.attributes.position;
+ const half=vehicleType==='vega'?.46:1.00,pt=(d,l,h=.115)=>{const q=roadPoint(routeD(d),l);q.y+=h;return q};
+ const write=(a,i,v)=>a.setXYZ(i,v.x,v.y,v.z);
+ let ei=0,ai=0,prev=null,lastArrow=state.s-4;
+ for(let i=0;i<points.length;i++){
+  const q=points[i],a=pt(q.s,q.l-half),b=pt(q.s,q.l+half);write(rw,i*2,a);write(rw,i*2+1,b);
+  if(prev){write(ed,ei++,prev.a);write(ed,ei++,a);write(ed,ei++,prev.b);write(ed,ei++,b);}
+  if(q.s>lastArrow+4.6&&i>0){const tip=pt(q.s+.35,q.l,.15);write(ar,ai++,pt(q.s-.6,q.l-.48,.15));write(ar,ai++,tip);write(ar,ai++,pt(q.s-.6,q.l+.48,.15));write(ar,ai++,tip);lastArrow=q.s;}
+  prev={a,b};
+ }
+ ribbon.geometry.setDrawRange(0,Math.max(0,points.length-1)*6);edges.geometry.setDrawRange(0,ei);arrows.geometry.setDrawRange(0,ai);rw.needsUpdate=ed.needsUpdate=ar.needsUpdate=true;
+ // Marker shows predicted front bumper stopping/preview endpoint, not an arbitrary waypoint.
+ const end=pt(Math.min(TOTAL,p.end.s+(vehicleType==='vega'?1.14:2.35)),p.end.l,.14);
+ ring.position.copy(end);target.position.copy(end);target.position.y+=.58;
+ const obj=wildlifeNear()?hazard.animal.root:$('obstacle').checked&&obstacleS>=state.s-3&&obstacleS-state.s<120?obstacle:null;
+ box.visible=!!obj;if(obj)box.setFromObject(obj);
+ aiRoute.userData.preview=p;
 }
 function placeCar(dt,snap=false){
  const d=routeD(state.s),p=roadPoint(d,state.l),roadYaw=Math.atan2(roadDx(d),-1),yaw=roadYaw-state.heading;
@@ -490,7 +543,7 @@ function placeCar(dt,snap=false){
   w.o.userData.steeringAngle=angle;
  }
  if(bodyVisual){bodyVisual.rotation.x=-state.pitch;bodyVisual.rotation.z=-state.roll;}if(vehicleType==="vega")vega.animate(state);
- if(aiRoute){const auto=state.mode!=="manual"&&state.mode!=="trial"&&(state.accEnabled||state.aebEnabled||state.curveEnabled||state.wildlifeSafety&&!!runner);aiRoute.visible=auto;if(auto){const arr=aiRoute.geometry.attributes.position;const danger=state.brakePedal>.2||state.aebLatched;aiRoute.material.color.set(danger?0xff7864:wildlifeNear()?0xfac36b:0x91f4ba);const range=Math.min(64,Number.isFinite(distanceSensor())?Math.max(1,distanceSensor()):64);for(let i=0;i<=50;i++){let q=roadPoint(routeD(state.s+range*i/50),lerp(state.l,state.lane,Math.min(1,i/20)));arr.setXYZ(i,q.x,q.y+.095,q.z)}arr.needsUpdate=true;}}
+ updateGuide(snap);
  for(const mat of brakeLampMaterials)mat.emissiveIntensity=state.brake||state.brakePedal>.15||state.a<-.42?2.55:1;
  // Chase camera follows the vehicle's actual yaw, with a horizon-stable blend
  // toward the road's forward direction so fast steering does not whip the camera.
@@ -508,7 +561,7 @@ let ac,osc,gain,filter;function toggleSound(){soundOn=!soundOn;if(soundOn){try{i
 function updateSound(){if(!ac||!gain||!soundOn)return;const f=32+state.v*3.7+Math.max(0,state.a)*3;osc.frequency.setTargetAtTime(f,ac.currentTime,.08);filter.frequency.setTargetAtTime(110+state.v*12,ac.currentTime,.08);gain.gain.setTargetAtTime(document.hidden?0:.055+Math.min(.055,state.v*.002),ac.currentTime,.08)}
 function drawMap(){const cv=$('map'),w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;cv.width=w*devicePixelRatio;cv.height=h*devicePixelRatio;let c=cv.getContext('2d');c.scale(devicePixelRatio,devicePixelRatio);c.clearRect(0,0,w,h);const X=d=>15+(d/ROAD_END)*(w-30),Y=d=>h/2+roadX(d)*.24;c.beginPath();for(let d=0;d<=ROAD_END;d+=15)d===0?c.moveTo(X(d),Y(d)):c.lineTo(X(d),Y(d));c.strokeStyle='#4b6d5e';c.lineWidth=7;c.stroke();c.strokeStyle='#a6ccb1';c.lineWidth=2;c.stroke();let d=routeD(state.s);c.beginPath();c.arc(X(d),Y(d),5,0,Math.PI*2);c.fillStyle='#b9ffcb';c.fill();$('mapLabel').textContent='POSISI '+Math.round(state.s)+' / '+(TOTAL/1000).toFixed(1)+' km'}
 function drawGraph(){const cv=$('graph'),w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;cv.width=w*devicePixelRatio;cv.height=h*devicePixelRatio;const c=cv.getContext('2d');c.scale(devicePixelRatio,devicePixelRatio);const left=30,bottom=h-22,top=10;let max= Math.max(40,...telemetry.map(p=>p.v))*1.08;for(let k=0;k<=4;k++){let y=bottom-k*(bottom-top)/4;c.strokeStyle='#294141';c.beginPath();c.moveTo(left,y);c.lineTo(w-7,y);c.stroke();c.fillStyle='#a9beba';c.font='10px sans-serif';c.fillText(Math.round(max*k/4),2,y+4)}c.fillText('km/j',2,10);c.fillText('waktu (s)',w-55,h-5);if(telemetry.length<2)return;const t0=telemetry[0].t,t1=Math.max(t0+1,telemetry.at(-1).t);c.beginPath();telemetry.forEach((p,i)=>{let x=left+(p.t-t0)/(t1-t0)*(w-left-7),y=bottom-(p.v/max)*(bottom-top);i?c.lineTo(x,y):c.moveTo(x,y)});c.strokeStyle='#a1f0b5';c.lineWidth=2;c.stroke()}
-function hud(now){$('speed').textContent=Math.round(state.v*3.6);$('speedbar').style.width=clamp(state.v*3.6/120*100,0,100)+'%';$('acc').textContent=state.a.toFixed(2)+' m/s²';$('dist').textContent=state.traveled.toFixed(1)+' m';$('energy').textContent=(.5*state.m*state.v*state.v/1000).toFixed(1)+' kJ';const dist=distanceSensor();const auto=state.mode!=='manual'&&state.mode!=='trial'&&(state.accEnabled||state.aebEnabled||state.curveEnabled||state.wildlifeSafety&&!!runner);$('aiHUD').hidden=!auto;$('aiDecision').textContent=state.controller;$('aiObject').textContent=wildlifeNear()?hazard.animal.name:Number.isFinite(dist)?'Penghalang statis':'Jalur bebas';$('aiBrake').textContent=Math.round(state.brakePedal*100)+'%';$('aiMargin').textContent=Number.isFinite(dist)?(dist-state.stopDistance).toFixed(1)+' m':'—';$('aiHUD').dataset.risk=state.brakePedal>.2?'brake':wildlifeNear()?'caution':'safe';$('aiExit').hidden=!auto;$('steerValue').textContent=(state.steer*180/Math.PI).toFixed(1)+'°';$('steerWheel').style.transform='rotate('+state.steer*180/Math.PI*3.5+'deg)';$('controlStatus').textContent=state.controller;$('latG').textContent=(state.latAccel/9.81).toFixed(2)+' g';$('targetSpeed').textContent=state.mode==='manual'?'—':Math.round(state.targetEffective)+' km/j';$('stopEstimate').textContent=state.stopDistance.toFixed(1)+' m';$('sensor').textContent=Number.isFinite(dist)?dist.toFixed(1)+' m':'—';$('sensorNote').textContent=dist<15?'Rintangan dekat':Number.isFinite(dist)?'Rintangan terdeteksi':'Jalur aman';if(state.elapsed-telAt>.25){telAt=state.elapsed;telemetry.push({t:state.elapsed,v:state.v*3.6});if(telemetry.length>120)telemetry.shift();drawGraph()}drawMap();if(now-lastFPS>1000){$('fps').textContent=(frames*1000/(now-lastFPS)).toFixed(frames*1000/(now-lastFPS)<10?1:0)+' FPS · Offline';frames=0;lastFPS=now}}
+function hud(now){$('speed').textContent=Math.round(state.v*3.6);$('speedbar').style.width=clamp(state.v*3.6/120*100,0,100)+'%';$('acc').textContent=state.a.toFixed(2)+' m/s²';$('dist').textContent=state.traveled.toFixed(1)+' m';$('energy').textContent=(.5*state.m*state.v*state.v/1000).toFixed(1)+' kJ';const dist=distanceSensor();const auto=isAutonomous(state);const plan=state.planDistance;for(const [id,active] of [['manual',state.mode==='manual'],['cruise',state.mode==='cruise'&&!auto&&!state.brake&&state.target>0],['autopilot',auto]]){$(id).classList.toggle('mode-active',active);$(id).classList.toggle('primary',id==='manual'&&active);$(id).setAttribute('aria-pressed',String(active))}$('aiPlan').textContent=state.avoidPhase==='passing'?'Lintasan menghindar':state.avoidPhase==='returning'?'Kembali ke lajur':state.safetyHold||state.aebLatched?'Berhenti aman':state.lane<0?'Lajur kiri':'Lajur kanan';$('aiGap').textContent=Number.isFinite(plan)?plan.toFixed(1)+' m':'Bebas';$('aiHUD').hidden=!auto;$('aiDecision').textContent=state.controller;$('aiObject').textContent=wildlifeNear()?hazard.animal.name:Number.isFinite(dist)?'Penghalang statis':'Jalur bebas';$('aiBrake').textContent=Math.round(state.brakePedal*100)+'%';$('aiMargin').textContent=Number.isFinite(plan)?(plan-state.stopDistance).toFixed(1)+' m':'—';$('aiHUD').dataset.risk=state.brakePedal>.2?'brake':wildlifeNear()?'caution':'safe';$('aiExit').hidden=!auto;$('steerValue').textContent=(state.steer*180/Math.PI).toFixed(1)+'°';$('steerWheel').style.transform='rotate('+state.steer*180/Math.PI*3.5+'deg)';$('controlStatus').textContent=state.controller;$('latG').textContent=(state.latAccel/9.81).toFixed(2)+' g';$('targetSpeed').textContent=state.mode==='manual'?'—':Math.round(state.targetEffective)+' km/j';$('stopEstimate').textContent=state.stopDistance.toFixed(1)+' m';$('sensor').textContent=Number.isFinite(dist)?dist.toFixed(1)+' m':'—';$('sensorNote').textContent=dist<15?'Rintangan dekat':Number.isFinite(dist)?'Rintangan terdeteksi':'Jalur aman';if(state.elapsed-telAt>.25){telAt=state.elapsed;telemetry.push({t:state.elapsed,v:state.v*3.6});if(telemetry.length>120)telemetry.shift();drawGraph()}drawMap();if(now-lastFPS>1000){$('fps').textContent=(frames*1000/(now-lastFPS)).toFixed(frames*1000/(now-lastFPS)<10?1:0)+' FPS · Offline';frames=0;lastFPS=now}}
 let vegLast=0,vegPosition=null,vegQuality='';
 let lastHud=0,lastShadow=0,shadowPos=null,lastRender=0,liveUntil=0,lastIdle=false;
 function loop(now){
@@ -740,7 +793,7 @@ $('panelToggle').onclick=()=>{if(compactDevice()&&!document.body.classList.conta
 if(innerWidth>900)document.body.classList.add('panel-open');
 $('run').onclick=startProgram;$('stopProg').onclick=()=>{endProgram('Dihentikan');state.target=0;state.brake=true};$('stopProg').disabled=true;$('sample').onclick=sampleProgram;$('scenario').onchange=()=>{$('scenarioHint').textContent=sampleInfo[$('scenario').value]};$('exportLog').onclick=exportDriveLog;$('zoomOut').onclick=()=>workspace?.zoomCenter(-1);$('zoomFit').onclick=()=>workspace?.zoomToFit();$('zoomIn').onclick=()=>workspace?.zoomCenter(1);
 $('vehicleSelect').onchange=e=>selectVehicle(e.target.value);$('atmosphere').onchange=e=>{atmosphere=e.target.value;setWeather(atmosphere==='rain'?'wet':atmosphere==='fog'?'slip':'dry',true)};$('wildlife').onchange=()=>{if(!$('wildlife').checked)clearHazard();renderDirty=true};$('aiExit').onclick=()=>{$('manual').click();renderDirty=true};$('reset').onclick=()=>resetState();$('weather').onchange=e=>setWeather(e.target.value);$('mass').oninput=e=>{state.m=+e.target.value;$('massVal').textContent=state.m+' kg'};$('quality').onchange=e=>setQuality(e.target.value);$('obstacle').onchange=e=>{if(obstacle){obstacle.visible=e.target.checked;renderDirty=true}};
-$('manual').onclick=()=>{if(runner)endProgram('Kendali manual');if(trial){trial=null;if(obstacle)obstacle.visible=$('obstacle').checked;$('trialRun').disabled=false;lockTrialControls(false);$('trialState').textContent='Percobaan dibatalkan'}state.mode='manual';clearAssists(state);state.brake=false;toast('Mode manual')};$('cruise').onclick=()=>{if(runner)endProgram('Kendali manual');state.mode='cruise';clearAssists(state);state.lane=state.l<0?-1.8:1.8;state.target=40;state.brake=false;toast('Kendali kecepatan 40 km/jam')};$('autopilot').onclick=()=>{if(runner)endProgram('Autopilot langsung');state.mode='cruise';enableAutonomy(state,{speed:60,lane:state.l<0?-1.8:1.8,avoid:false});toast('Autopilot: lane keep · ACC · AEB · tikungan')};$('brake').onclick=()=>{if(runner)endProgram('Rem manual');state.brake=true;state.target=0;toast('Rem penuh')};$('stop').onclick=()=>{if(runner)endProgram('Dihentikan');state.mode='cruise';state.target=0;state.brake=true};
+$('manual').onclick=()=>{if(runner)endProgram('Kendali manual');if(trial){trial=null;if(obstacle)obstacle.visible=$('obstacle').checked;$('trialRun').disabled=false;lockTrialControls(false);$('trialState').textContent='Percobaan dibatalkan'}state.mode='manual';clearAssists(state);state.brake=false;toast('Mode manual')};$('cruise').onclick=()=>{if(runner)endProgram('Kendali manual');state.mode='cruise';clearAssists(state);state.lane=state.l<0?-1.8:1.8;state.target=40;state.brake=false;toast('Kendali kecepatan 40 km/jam')};$('autopilot').onclick=()=>{if(runner)endProgram('Autopilot langsung');state.mode='cruise';enableAutonomy(state,{speed:60,lane:state.l<0?-1.8:1.8,avoid:true});toast('Autopilot: jaga lajur · rem aman · hindari penghalang · beri jalan satwa');renderDirty=true;hud(performance.now())};$('brake').onclick=()=>{if(runner)endProgram('Rem manual');state.brake=true;state.target=0;toast('Rem penuh')};$('stop').onclick=()=>{if(runner)endProgram('Dihentikan');state.mode='cruise';state.target=0;state.brake=true};
 $('camera').onclick=()=>{cameraMode=(cameraMode+1)%cameraNames.length;$('camera').textContent='Kamera: '+cameraNames[cameraMode];if(worldReady){placeCar(0,true);renderDirty=true}};
 $('sound').onclick=toggleSound;$('fullscreen').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.();
 $('trialRun').onclick=startTrial;$('exportCSV').onclick=()=>download('PILAR-Ciremai-Data.csv','\uFEFF'+csv(),'text/csv;charset=utf-8');

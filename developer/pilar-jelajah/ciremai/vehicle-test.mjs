@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {createVehicle,clearAssists,enableAutonomy,stepVehicle,wheelAngles,stoppingDistance,safeCurveSpeed} from './vehicle-core.mjs';
+import {createVehicle,clearAssists,enableAutonomy,stepVehicle,wheelAngles,stoppingDistance,safeCurveSpeed,obstacleDistance,predictTrajectory} from './vehicle-core.mjs';
 const MU={dry:.8,wet:.45,slip:.25},dt=1/120;
 const roadX=d=>34*(1-Math.cos((d-32)/55))+55*Math.sin(d/260)+12*Math.sin((d-80)/112);
 const roadY=d=>48+.012*d+4.2*Math.sin(d/190)+1.4*Math.sin(d/75);
@@ -8,7 +8,7 @@ const arc=[0];for(let i=1;i<=1760;i++)arc.push(arc.at(-1)+Math.hypot(roadX(i)-ro
 function routeD(s){let lo=0,hi=arc.length-1;while(hi-lo>1){let mid=(lo+hi)>>1;if(arc[mid]<s)lo=mid;else hi=mid}return lo+(s-arc[lo])/(arc[hi]-arc[lo])}
 function curvature(s){const d=routeD(s);return (dx(d+.6)-dx(d-.6))/1.2/Math.pow(1+dx(d)**2,1.5)}
 const obstacleS=arc[165],obstacleL=-1.8;
-function ctx(s,mu,obstacle=true,keys={}){return {mu,curvature:curvature(s.s),lookCurvature:Math.max(...Array.from({length:7},(_,i)=>Math.abs(curvature(s.s+i*7)))),distanceAt:(pos,l)=>!obstacle||pos>obstacleS+1||Math.abs(l-obstacleL)>1.58?Infinity:Math.max(0,obstacleS-pos-2.35),obstacleS,obstacleL,roadEnd:arc.at(-1),...keys}}
+function ctx(s,mu,obstacle=true,keys={}){return {mu,curvature:curvature(s.s),lookCurvature:Math.max(...Array.from({length:7},(_,i)=>Math.abs(curvature(s.s+i*7)))),distanceAt:(pos,l,heading)=>!obstacle?Infinity:obstacleDistance(pos,l,heading,obstacleS,obstacleL,s.profile?.wheelbase===1.2?.50:1.12,s.profile?.wheelbase===1.2?1.05:2.28),obstacleS,obstacleL,roadEnd:arc.at(-1),...keys}}
 const report={};function step(s,secs,mu=.8,obstacle=true,keys={}){let ev=[];for(let i=0;i<Math.ceil(secs/dt);i++){let e=stepVehicle(s,ctx(s,mu,obstacle,keys),dt);if(e&&!ev.includes(e))ev.push(e);assert(Number.isFinite(s.s+s.l+s.v+s.heading+s.steer));assert(Math.abs(s.l)<=2.4700001);}return ev}
 let s=createVehicle();s.v=12;s.mode='manual';step(s,1,.8,false,{gas:true,right:true});
 assert(s.l>-1.8&&s.heading>0&&s.steer>0&&s.latAccel>0&&s.roll>0);assert(s.l<2.47);
@@ -40,3 +40,25 @@ for(const mu of [.8,.45,.25]){
  assert(v.v>3);assert(!v.collision);
 }
 console.log('PASS wildlife conservative lane protection and safe resume (3 surfaces)');
+
+// Real conservative footprint sensor, every simulated step checked for contact,
+// including activation late, differing lane/heading, wet and slippery roads.
+let safetyCases=0,avoids=0;
+for(const mu of [.8,.45,.25])for(const speed of [35,60,90])for(const avoid of [false,true])for(const type of ['car','vega']){
+ const u=createVehicle(type==='car'?1450:185);
+ if(type==='vega')u.profile={wheelbase:1.2,driveForce:850,maxSpeed:90,dragArea:.55};
+ u.mode='cruise';u.v=speed/3.6;u.s=obstacleS-92;u.l=-1.8;enableAutonomy(u,{speed,lane:-1.8,avoid,gap:7});
+ for(let i=0;i<6000;i++){
+  const ev=stepVehicle(u,ctx(u,mu),dt);
+  assert.notEqual(ev,'collision');assert(!u.collision);assert(ctx(u,mu).distanceAt(u.s,u.l,u.heading)>0,'contact '+JSON.stringify({type,mu,speed,avoid,u}));
+ }
+ if(avoid&&u.s>obstacleS+15)avoids++;
+ if(!avoid){assert(u.s<obstacleS-2);assert(u.v<.1)}
+ safetyCases++;
+}
+for(const mu of [.8,.45,.25]){
+ const u=createVehicle();u.s=obstacleS-10;u.v=22;u.mode='program';enableAutonomy(u,{speed:80,avoid:false});u.aebEnabled=u.accEnabled=false;
+ for(let i=0;i<600;i++){assert.notEqual(stepVehicle(u,ctx(u,mu),dt),'collision');assert(ctx(u,mu).distanceAt(u.s,u.l,u.heading)>0);assert(!u.collision)}
+ assert(u.v<.01);assert(u.s<obstacleS-3);safetyCases++;
+}
+const pv=createVehicle();pv.mode='cruise';pv.v=12;pv.s=obstacleS-56;enableAutonomy(pv,{speed:60,avoid:true});const before=JSON.stringify(pv),prediction=predictTrajectory(pv,u=>ctx(u,.8));assert.equal(JSON.stringify(pv),before);assert(prediction.points.length>3&&prediction.points.every(p=>Number.isFinite(p.s+p.l)));assert(prediction.points.some(p=>p.l>0));console.log('PASS '+safetyCases+' footprint safety cases; '+avoids+' successful overtakes; trajectory prediction is side-effect free');

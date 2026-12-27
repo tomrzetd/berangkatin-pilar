@@ -10,16 +10,16 @@ export function createVehicle(m=1450){
   steerWanted:0,steerInput:0,programSteer:null,throttle:0,brakePedal:0,
   yawRate:0,latAccel:0,roll:0,pitch:0,accEnabled:false,aebEnabled:false,aebLatched:false,
   curveEnabled:false,avoidEnabled:false,avoidPhase:'idle',gap:7,wildlifeSafety:true,profile:null,
-  targetEffective:0,controller:'MANUAL',steerLimited:false,stopDistance:0};
+  targetEffective:0,controller:'MANUAL',steerLimited:false,stopDistance:0,autoEnabled:false,safetyHold:false,planDistance:Infinity,homeLane:-1.8};
 }
 export function clearAssists(s){
  Object.assign(s,{accEnabled:false,aebEnabled:false,aebLatched:false,curveEnabled:false,avoidEnabled:false,
-  avoidPhase:'idle',wildlifeSafety:true,programSteer:null,controller:'MANUAL',targetEffective:0});
+  avoidPhase:'idle',wildlifeSafety:true,programSteer:null,controller:'MANUAL',targetEffective:0,autoEnabled:false,safetyHold:false,planDistance:Infinity});
 }
 export function enableAutonomy(s,{speed=55,lane=-1.8,avoid=false,gap=7}={}){
  Object.assign(s,{target:clamp(speed,0,100),lane,brake:false,accEnabled:true,
   aebEnabled:true,aebLatched:false,curveEnabled:true,avoidEnabled:avoid,avoidPhase:'idle',
-  gap:clamp(gap,3,30),programSteer:null});
+  gap:clamp(gap,3,30),programSteer:null,autoEnabled:true,safetyHold:false,homeLane:lane,collision:false});
 }
 export function stoppingDistance(v,mu){return v*v/(2*Math.max(.1,mu)*G)}
 export function safeCurveSpeed(curvature,mu){return Math.sqrt(Math.min(.38,mu*.56)*G/Math.max(.0001,Math.abs(curvature)))*3.6}
@@ -32,14 +32,27 @@ export function wheelAngles(delta){
 }
 export function stepVehicle(s,ctx,dt){
  const wb=s.profile?.wheelbase||WHEELBASE,mu=ctx.mu,v=s.v,manual=s.mode==='manual',trial=s.mode==='trial',k=ctx.curvature;
- const sensed=ctx.distanceAt(s.s,s.l),targetLaneDist=ctx.distanceAt(s.s,s.lane);
- // Static test barricade only. Passing is allowed only if the other lane sensor is clear.
- if(!manual&&!trial&&s.avoidEnabled&&!ctx.wildlifeActive){
-  if(s.avoidPhase==='idle'&&s.lane<0&&sensed<Math.max(47,v*4.0)&&ctx.distanceAt(s.s,1.8)>Math.max(38,v*3)){
-   s.lane=1.8;s.avoidPhase='passing';
+ const auto=isAutonomous(s),sensed=ctx.distanceAt(s.s,s.l,s.heading),oldHeading=s.heading;
+ const wildlife=ctx.wildlifeActive;
+ // Reserve the entire crossing for animals. A static barrier can be passed only
+ // when the opposite lane and the transition are clear sufficiently far ahead.
+ if(auto&&s.avoidEnabled&&!wildlife){
+  const opposite=-s.homeLane;
+  if(s.avoidPhase==='idle'&&Math.min(sensed,ctx.distanceAt(s.s,s.homeLane,0))<Math.max(75,v*5.5,s.stopDistance+35)
+   &&sensed>Math.max(12,v*.9)&&ctx.distanceAt(s.s,opposite,0)>Math.max(60,v*4)){
+   s.lane=opposite;s.avoidPhase='passing';
   }
-  if(s.avoidPhase==='passing'&&s.s>ctx.obstacleS+17&&ctx.distanceAt(s.s,-1.8)>30){s.lane=-1.8;s.avoidPhase='done';}
+  if(s.avoidPhase==='passing'&&s.s>ctx.obstacleS+17&&ctx.distanceAt(s.s,s.homeLane,0)>30){
+   s.lane=s.homeLane;s.avoidPhase='returning';
+  }
+  if(s.avoidPhase==='returning'&&Math.abs(s.l-s.homeLane)<.14&&Math.abs(s.heading)<.04)s.avoidPhase='done';
  }
+ // Consider current body, desired lane and the swept corridor during settling.
+ // The sensor includes vehicle footprint and heading. This also covers a
+ // Blockly lane change that would otherwise steer into the barrier's side.
+ let d=sensed;
+ if(auto){for(let i=1;i<=5;i++)d=Math.min(d,ctx.distanceAt(s.s,s.l+(s.lane-s.l)*i/5,i===5?0:s.heading));}
+ s.planDistance=d;s.safetyHold=false;
  let steering=manual?((ctx.right?1:0)-(ctx.left?1:0)):(s.programSteer??0);
  const direct=manual||s.programSteer!==null;
  // A/D is steering, not instant lateral translation. Release returns the
@@ -73,7 +86,7 @@ export function stepVehicle(s,ctx,dt){
  // Longitudinal force: throttle, friction-limited brake, rolling resistance and drag.
  s.stopDistance=stoppingDistance(v,mu);
  let gas=0,br=0,target=clamp(s.target,0,120)/3.6;
- s.controller=manual?'MANUAL':trial?'PRAKTIKUM':(s.accEnabled||s.aebEnabled||s.curveEnabled||s.avoidEnabled)?'AUTO · LANE KEEP':s.mode==='cruise'?'CRUISE':'LANE KEEP';
+ s.controller=manual?'MANUAL':trial?'PRAKTIKUM':auto?'AUTO · JAGA LAJUR':s.mode==='cruise'?'CRUISE':'LANE KEEP';
  if(manual){
   s.lane=s.l;
   gas=expApproach(s.throttle,ctx.gas?1:0,ctx.gas?.17:.13,dt);
@@ -83,18 +96,19 @@ export function stepVehicle(s,ctx,dt){
    const cap=safeCurveSpeed(ctx.lookCurvature,mu)/3.6;
    if(cap<target){target=cap;s.controller='CURVE ADAPT'}
   }
-  const wildlife=ctx.wildlifeActive&&s.wildlifeSafety;
-  const d=Math.min(sensed,ctx.wildlifeActive?targetLaneDist:s.lane===ctx.obstacleL?targetLaneDist:Infinity);
-  if((s.accEnabled||wildlife)&&Number.isFinite(d)){
+  if((auto||s.accEnabled||wildlife&&s.wildlifeSafety)&&Number.isFinite(d)){
    const comfort=Math.min(2.65,mu*G*.72);
    const safe=Math.min(Math.sqrt(2*comfort*Math.max(0,d-s.gap)),Math.max(0,(d-s.gap)/1.55));
    if(safe<target){target=safe;s.controller=wildlife?'AI · BERI JALAN SATWA':'ACC · JARAK'}
   }
-  if(s.avoidEnabled&&s.avoidPhase==='passing')s.controller='AUTO · PINDAH LAJUR';
+  if(auto&&(s.avoidPhase==='passing'||s.avoidPhase==='returning')){
+   target=Math.min(target,10.5);if(!Number.isFinite(d)||d>20)s.controller=s.avoidPhase==='passing'?'AUTO · HINDARI RINTANGAN':'AUTO · KEMBALI LAJUR';
+  }
   gas=clamp((target-v)*.65,0,1);
   br=clamp((v-target)*.9,0,1);
-  if(!(s.aebEnabled||wildlife)||!Number.isFinite(d))s.aebLatched=false;
-  if((s.aebEnabled||wildlife)&&Number.isFinite(d)&&d<s.stopDistance+v*.32+1.6&&v>.1)s.aebLatched=true;
+  if(!(auto||s.aebEnabled||wildlife)||!Number.isFinite(d))s.aebLatched=false;
+  if((auto||s.aebEnabled||wildlife)&&Number.isFinite(d)&&d<=s.stopDistance*1.16+v*.48+Math.max(3,s.gap*.65)&&v>.1)s.aebLatched=true;
+  if(auto&&Number.isFinite(d)&&d<=1.8){s.aebLatched=true;s.safetyHold=true;}
   if(s.aebLatched){gas=0;br=1;target=0;s.controller=wildlife?(v>.1?'AI · REM SATWA':'AI · TUNGGU SATWA'):(v>.1?'AEB · REM DARURAT':'AEB · TAHAN REM')}
 
  }
@@ -121,16 +135,46 @@ export function stepVehicle(s,ctx,dt){
    vn=Math.max(0,vn-dt*.55);
   }
  }else{s.heading=0;lat=s.l;adv=ds;yawRate=vn*pathK;}
- const collisionDist=Math.min(ctx.distanceAt(s.s,lat),sensed);
+ // Independent final safety layer: a collision-free simulated advance is
+ // mandatory in autonomous mode, independent of user-edited ACC/AEB settings.
+ // A saturated brake/late obstacle may need this conservative numerical hold.
+ const collisionDist=Math.min(ctx.distanceAt(s.s,lat,s.heading),sensed);
  let event=null;
- if(!trial&&Number.isFinite(collisionDist)&&adv>=collisionDist&&(ctx.wildlifeActive||Math.abs(lat-ctx.obstacleL)<1.6||ctx.dynamicCollision)){
+ if(auto&&Number.isFinite(collisionDist)&&adv>Math.max(0,collisionDist-1.8)){
+  const permitted=Math.max(0,collisionDist-1.8),ratio=adv>0?clamp(permitted/adv,0,1):0;
+  adv*=ratio;ds*=ratio;lat=s.l+(lat-s.l)*ratio;s.heading=oldHeading+(s.heading-oldHeading)*ratio;
+  vn=0;s.a=-v/dt;s.throttle=0;s.brakePedal=1;s.targetEffective=0;s.safetyHold=true;s.aebLatched=true;
+  s.controller=wildlife?'AI · TAHAN UNTUK SATWA':'AI · TAHAN JARAK AMAN';s.collision=false;
+ }else if(!trial&&!auto&&Number.isFinite(collisionDist)&&adv>=collisionDist){
   adv=collisionDist;ds=Math.min(ds,adv);vn=0;s.a=0;s.target=0;s.brake=true;
   if(!s.collision)event='collision';s.collision=true;
- }else if(sensed>3)s.collision=false;
+ }else if(auto||sensed>3)s.collision=false;
  s.l=lat;s.v=vn;s.s+=adv;s.traveled+=ds;s.elapsed+=dt;
  s.yawRate=vn<.03?0:yawRate;s.latAccel=s.yawRate*vn;
  s.roll=expApproach(s.roll,clamp(s.latAccel*.010,-.058,.058),.20,dt);
  s.pitch=expApproach(s.pitch,clamp(s.a*.007,-.034,.027),.19,dt);
  if(s.s>=ctx.roadEnd-5){s.s=ctx.roadEnd-5;s.v=0;s.target=0;s.brake=true;event='end';}
  return event;
+}
+
+export function isAutonomous(s){return s.mode!=='manual'&&s.mode!=='trial'&&(s.autoEnabled||s.accEnabled||s.aebEnabled||s.curveEnabled||s.avoidEnabled)}
+// Conservative Frenet body envelope against road-aligned obstacle. The fixed
+// margins account for bumper/feet and local curvature, not just center points.
+export function obstacleDistance(pos,l,heading,obstacleS,obstacleL,halfWidth,halfLength,objectWidth=.90,objectLength=.40){
+ const c=Math.abs(Math.cos(heading||0)),q=Math.abs(Math.sin(heading||0));
+ const width=halfWidth*c+halfLength*q+objectWidth+.12;
+ const length=halfLength*c+halfWidth*q+objectLength+.15;
+ if(Math.abs(l-obstacleL)>width||pos>obstacleS+length)return Infinity;
+ return Math.max(0,obstacleS-pos-length);
+}
+export function predictTrajectory(s,context,seconds=8){
+ const clone={...s},points=[{s:clone.s,l:clone.l}];let lastS=clone.s;
+ for(let i=0;i<Math.ceil(seconds/.1);i++){
+  // Fixed hazard reservation over horizon: never assume a crossing has cleared.
+  stepVehicle(clone,context(clone),.1);
+  if(clone.s-lastS>.45){points.push({s:clone.s,l:clone.l});lastS=clone.s;}
+  if(clone.s-s.s>=65||clone.v<.03&&clone.targetEffective<.1)break;
+ }
+ if(clone.s>lastS+.01)points.push({s:clone.s,l:clone.l});
+ return {points,end:{s:clone.s,l:clone.l},holding:clone.v<.1&&clone.targetEffective<.1};
 }
