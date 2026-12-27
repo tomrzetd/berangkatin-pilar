@@ -243,6 +243,30 @@
       "source": "core/world/street-props.mjs",
       "status": "generator",
       "license": "PILAR code MIT"
+    },
+    {
+      "id": "vega-2006-racing",
+      "category": "vehicle",
+      "source": "core/world/vehicles.mjs",
+      "status": "generator",
+      "license": "PILAR code MIT",
+      "note": "Original underbone model from user reference; alloy rims, articulated steering and lean."
+    },
+    {
+      "id": "vega-rider",
+      "category": "character",
+      "source": "core/world/vega-rider.mjs",
+      "status": "generator",
+      "license": "PILAR code MIT",
+      "note": "Original helmeted rider and lightning graphics; selected Vega only."
+    },
+    {
+      "id": "ciremai-wildlife",
+      "category": "wildlife",
+      "source": "core/world/wildlife.mjs",
+      "status": "generator",
+      "license": "PILAR code MIT",
+      "note": "Illustrative crossing animals with articulated limbs."
     }
   ]
 }

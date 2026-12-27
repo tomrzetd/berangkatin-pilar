@@ -16,16 +16,16 @@ export function pedestrian(color=0x617e75){
  g.userData.legs=legs;g.userData.arms=arms;return g;
 }
 export function animateWalk(g,t,speed=1){const p=Math.sin(t*5.5)*.48*Math.min(1,speed);g.userData.legs?.forEach((l,i)=>l.rotation.x=p*(i?1:-1));g.userData.arms?.forEach((l,i)=>l.rotation.x=-p*(i?1:-1)*.7)}
-export function twoWheeler(kind='motor',color=0xb53428){
+export function twoWheeler(kind='motor',color=0xb53428,withRider=true){
  const g=new T.Group(),m=M(color,.38,.1),motor=kind==='motor',r=motor?.30:.335,z=motor?.72:.62;
  const rear=wheel(r,motor?.12:.043,-z),front=wheel(r,motor?.11:.04,z);g.add(rear,front);
  for(let s of [-1,1]){g.add(rod(metal,[s*.07,r,z],[s*.07,1,z-.17],.022));g.add(rod(black,[s*.04,.54,-.25],[s*.04,r,-z],.023))}
  g.add(rod(m,[0,.55,-z],[0,.64,.24],.035),rod(m,[0,.55,-z],[0,.98,-.12],.032),rod(m,[0,.98,-.12],[0,.64,.24],.032),rod(m,[0,.64,.24],[0,.97,z-.17],.032),rod(metal,[-.26,1.07,z-.17],[.26,1.07,z-.17],.024),box(seat,0,.97,-.2,motor?.34:.18,.07,motor?.52:.28));
  if(motor){g.add(sphere(m,0,.68,-.23,.285,.29,.61),sphere(m,0,.85,.40,.23,.26,.24),sphere(light,0,.92,.54,.15,.095,.06),box(tail,0,.77,-.74,.17,.08,.045),box(black,0,.39,.01,.26,.12,.75),sphere(chrome,.16,.37,-.48,.07,.07,.32))}
- const rider=pedestrian(color===0x707782?0x355365:0x777b6b);rider.position.set(0,.46,-.10);rider.scale.set(.92,.83,.92);
+ if(withRider){const rider=pedestrian(color===0x707782?0x355365:0x777b6b);rider.position.set(0,.46,-.10);rider.scale.set(.92,.83,.92);
  rider.userData.legs.forEach((l,i)=>{l.rotation.x=-.75;l.rotation.z=(i?1:-1)*.20});rider.userData.arms.forEach((l,i)=>{l.rotation.x=-.95;l.rotation.z=(i?1:-1)*.15});
  if(motor){rider.add(sphere(M(0x383e43,.35),0,1.69,0,.145,.16,.14),sphere(M(0x303b42,.15,.15),0,1.68,.108,.115,.065,.045))}
- g.add(rider);g.userData.wheels=[rear,front];return g;
+ g.add(rider);}g.userData.wheels=[rear,front];return g;
 }
 export function foodCart(){
  const g=new T.Group(),wood=M(0x69442c),frame=M(0x47342b),canvas=M(0x94602a),glass=M(0x7b938f,.22,.05),stainless=M(0x9e9e93,.4,.5),cream=M(0xc0ad81),food=M(0xa77335);

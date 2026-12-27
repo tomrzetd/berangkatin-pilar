@@ -1,8 +1,7 @@
 # PILAR Jelajah
 **Dunia simulasi lokal / lab mobilitas berbasis inkuiri**
 
-PILAR Jelajah adalah nama payung dua map: Ciremai Drive Lab v0.5 (port dari
-paket offline yang telah diuji) dan Kuningan Virtual City alpha 0.1
+PILAR Jelajah adalah nama payung dua map: Ciremai Drive Lab v0.6 dan Kuningan Virtual City alpha 0.2
 (rekonstruksi dan lab lalu lintas awal). Buka dari Hub atau
 `apps/pilar-jelajah/index.html`, melalui server statis, GitHub Pages atau
 PILAR Hub Desktop/Android. File individual di repo tidak dirancang dibuka
@@ -11,12 +10,15 @@ langsung dengan `file://`; runtime **tidak memerlukan CDN/API**.
 ## Struktur
 
 - `apps/pilar-jelajah/`: pemilih map.
-- `apps/ciremai-drive-lab/`: runtime v0.5 (HTML + bundle).
+- `apps/ciremai-drive-lab/`: runtime v0.6 (HTML + bundle).
 - `apps/kuningan-virtual-city/`: runtime kota + database lokal OSM.
 - `core/world/assets.mjs`: resolver aset yang dipakai bersama.
 - `core/world/traffic.mjs`: model arus lalu lintas jalur tunggal, fixed-step.
-- `core/world/street-props.mjs`: model prosedural asli roda dua, pejalan kaki,
-  gerobak; level detail sementara, dirancang diganti dengan GLB berkualitas.
+- `core/world/street-props.mjs`: model prosedural asli roda dua dan gerobak; kota tidak merender manusia NPC; pengendara Vega dipilih pengguna.
+- `core/world/vehicles.mjs`: motor Vega oranye-hitam dari foto referensi,
+  plat Teslaroy, profil dinamika motor/mobil.
+- `core/world/weather.mjs`: shader PBR/Fresnel, hujan, reflected render pass.
+- `core/world/wildlife.mjs`: model satwa prosedural dan animasi.
 - `assets/world/`: 15 model, tekstur/material, HDRI dan impostor bersama;
   katalog menyimpan SHA-256, sumber, pencipta, lisensi, dan status.
 - `developer/pilar-jelajah/`: source, file lock npm, converter OSM dan build.
@@ -31,12 +33,11 @@ Database hasil ekstrak ODbL terdapat di
 tinggi kosong diperkirakan secara deterministik. Jaringan jalan menggunakan
 proyeksi lokal meter, bukan CRS presisi tinggi.
 Fasad prosedural, kubah ilustratif, gerobak, jalur dan marka simulasi,
-lampu serta pejalan kaki **tidak** merupakan survei atau representasi
+lampu serta detail bangunan **tidak** merupakan survei atau representasi
 persis keadaan lapangan. Titik lampu adalah alat eksperimen.
 Ruas Siliwangi digunakan sebagai koridor ujicoba. Kendaraan baru bergerak
-di koridor terpilih dengan model mengikuti kendaraan dan fase lampu; belum
-mendukung seluruh graf kota, mengemudi manual di map kota, atau perilaku
-multi-persimpangan. Perubahan fase/volume dapat diuji dan data diekspor CSV.
+di koridor terpilih dengan model mengikuti kendaraan dan fase lampu; pengguna dapat mengemudi pada koridor ini dengan WASD dan sentuhan. Belum
+mendukung navigasi bebas seluruh graf kota atau perilaku multi-persimpangan. Perubahan fase/volume dapat diuji dan data diekspor CSV.
 
 ## Build dan uji
 
@@ -89,6 +90,28 @@ memverifikasi frame rate pada setiap HP atau laptop fisik.
    dan hindari wajah/plat kendaraan atau informasi privat yang dapat dikenali.
 
 Prioritas berikutnya: fasad ruko dan angkringan hasil fotogrametri lokal,
-GLB motor/sepeda/manusia berlisensi bebas dan rig, LOD dan instancing,
+GLB motor/sepeda/satwa berlisensi bebas dan rig, LOD dan instancing,
 jalan/marka lebih presisi, OSM routing dan beberapa persimpangan,
 kemacetan serta Blockly kendali lampu lalu lintas.
+
+## v0.6 · kendaraan, keselamatan satwa, cuaca
+
+- Vega 2006: model 3D orisinal prosedural, berdasarkan empat foto yang diberikan
+  pengguna. Velg racing alloy dan pengendara laki-laki berhelm full-face biru motif petir; tangan mengikuti kemudi, badan miring dengan motor. Bukan scan CAD, spesifikasi pabrikan atau simulasi keselamatan dunia nyata.
+  Foto tidak dimasukkan ke repositori. Profil massa mencakup pengendara ilustratif.
+- Ciremai: monyet ekor panjang, babi hutan, lutung Jawa sebagai tantangan hipotetis.
+  Kehadiran monyet ekor panjang dan babi hutan didokumentasikan penelitian Universitas
+  Kuningan (https://rama.uniku.ac.id/id/eprint/131/); monyet ekor panjang juga
+  diteliti di Blok Cibeureum (https://journal.uniku.ac.id/index.php/wanaraksa/article/view/9020).
+  Lutung Jawa tercatat dalam laporan konservasi setempat. Lokasi penyeberangan
+  di simulasi bersifat fiktif. AI deterministik (bukan ML): jaga lajur, sensor,
+  ACC/AEB, estimasi jarak rem; hindari menyalip satwa, lanjut jika aman.
+- Cuaca: cerah, mendung, hujan, kabut. Jalan basah memakai material PBR,
+  Fresnel dari ray refleksi analitik dan ripple; mode detail menambahkan render
+  ulang scene melalui kamera cermin planar terbatas 384²/10 Hz. Ciremai memakai
+  bidang lokal di sekitar kendaraan; permukaan yang tidak sebidang beralih ke
+  refleksi langit. Tidak ada hardware ray tracing atau path tracing penuh.
+- Kota: menu Drive / Virtual Tour; peta tersimpan di Tour dengan legenda.
+  Data geografis tetap OSM lokal. Pejalan kaki/rider NPC tidak dirender. Pengendara Vega yang dipilih pengguna adalah rig prosedural orisinal.
+- Donasi bersifat opsional melalui PayPal eksternal, membutuhkan koneksi internet.
+  Pemilik akun harus memeriksa kelayakan dan tujuan pembayaran.

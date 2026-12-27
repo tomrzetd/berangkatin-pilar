@@ -31,3 +31,12 @@ const trials=[];for(const speed of [30,40,60,80])for(const mass of [1000,1450,22
  assert(ds.length===3&&ds[0]<ds[1]&&ds[1]<ds[2],JSON.stringify({speed,mass,ds}));trials.push({speed,mass,distances:ds});
 }
 report.brakingTrials=trials;console.log(JSON.stringify(report,null,2));console.log('PASS manual steering, return, grip, AEB, ACC, avoidance and 36 braking trials');
+
+// A crossing animal blocks both lanes: even with static avoidance enabled,
+// brake safely, remain in the lane and resume only after the simulated crossing clears.
+for(const mu of [.8,.45,.25]){
+ const v=createVehicle();v.s=32;v.v=12;v.mode='cruise';enableAutonomy(v,{speed:45,lane:-1.8,avoid:true});const animalS=108;let active=true,seenBrake=false;
+ for(let i=0;i<2400;i++){const distanceAt=(s,l)=>active?Math.max(0,animalS-s-2.5):Infinity;stepVehicle(v,{mu,curvature:0,lookCurvature:0,distanceAt,wildlifeActive:active,obstacleS:200,obstacleL:-1.8,roadEnd:1000},1/60);if(v.controller.includes('SATWA'))seenBrake=true;assert(v.l<0);if(i===1100){assert(seenBrake);assert(v.v<.25);assert(v.s<animalS-2.5);active=false}}
+ assert(v.v>3);assert(!v.collision);
+}
+console.log('PASS wildlife conservative lane protection and safe resume (3 surfaces)');

@@ -46,4 +46,4 @@ GitHub Issue supaya segera diperbaiki.
   Tidak otomatis dilisensikan ulang untuk redistribusi pihak ketiga.
 - Data peta Kuningan © OpenStreetMap contributors, ODbL 1.0. Database hasil ekstrak
   tersedia pada `apps/kuningan-virtual-city/data/kuningan.json` dan berlisensi ODbL.
-- Aset prosedural khas kota (fasad, gerobak, manusia, roda dua) dibuat untuk PILAR.
+- Aset prosedural khas kota (fasad, gerobak, roda dua), Vega 2006, pengendara berhelm biru motif petir, dan satwa dibuat untuk PILAR. Foto referensi pengguna tidak didistribusikan.

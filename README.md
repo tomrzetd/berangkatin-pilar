@@ -172,12 +172,28 @@ Aplikasi sudah dicoba di browser laptop, Electron, dan IFP Android, tetapi belum
 
 Buka **PILAR Jelajah** dari Hub atau `apps/pilar-jelajah/index.html`.
 
-- **Ciremai Drive Lab v0.5**: Teslaroy, kemudi Ackermann, Blockly (22 blok khusus),
-  lima preset autonomous, serta praktikum pengereman.
-- **Kuningan Virtual City alpha 0.1**: 174 ruas jalan, 2.860 tapak bangunan dari
-  OpenStreetMap, rekonstruksi 3D awal, kendaraan, pejalan kaki, pedagang dan
-  eksperimen lampu lalu lintas. Ini peta edukatif, bukan kota fotorealistis lengkap.
+- **Ciremai Drive Lab v0.6**: Teslaroy R 12 AL, model Vega 2006 oranye-hitam
+  berdasarkan foto referensi, velg racing alloy dan pengendara berhelm full-face
+  biru motif petir, 25 blok khusus dan enam preset Blockly, satwa
+  acak, safe autonomous driving berbasis aturan, HUD keputusan AI dan praktikum.
+- **Kuningan Virtual City alpha 0.2**: 174 ruas jalan, 2.860 tapak bangunan OSM,
+  dua mode Drive dan Virtual Tour, peta tersimpan, opsi kendaraan dan cuaca,
+  detail jalan/fasad/atap, eksperimen lalu lintas tanpa pejalan kaki/rider NPC (pengendara Vega pilihan saja).
+  Kedua map memakai PBR + Fresnel dan refleksi planar jalan basah pada tier
+  tinggi; belum merupakan path tracing penuh atau peta fotorealistis lengkap.
 - **PILAR World Asset Library**: `assets/world/`, dengan katalog lisensi, hash,
   aset terpasang dan calon aset, dipakai bersama kedua map.
 
 Lihat [arsitektur dan cara membangun ulang](docs/pilar-jelajah.md).
+
+## Dukungan pengembangan PILAR
+
+PILAR dikembangkan untuk menghadirkan pengalaman pembelajaran, eksplorasi,
+komputasi, dan rekayasa yang dapat berjalan offline. Jika ingin mendukung
+pengembangan aset 3D, simulasi, dan optimasi perangkat secara sukarela:
+
+- [Donasi melalui PayPal](https://www.paypal.com/donate/?business=jatihisivalley%40gmail.com&currency_code=USD)
+- Akun tujuan: `jatihisivalley@gmail.com`
+
+Donasi bersifat sukarela, bukan syarat akses. Pembayaran dilakukan di situs
+PayPal (memerlukan internet); PILAR tidak menyimpan data pembayaran.

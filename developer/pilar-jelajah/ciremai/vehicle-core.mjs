@@ -9,12 +9,12 @@ export function createVehicle(m=1450){
   brake:false,elapsed:0,collision:false,traveled:0,heading:0,steer:0,
   steerWanted:0,steerInput:0,programSteer:null,throttle:0,brakePedal:0,
   yawRate:0,latAccel:0,roll:0,pitch:0,accEnabled:false,aebEnabled:false,aebLatched:false,
-  curveEnabled:false,avoidEnabled:false,avoidPhase:'idle',gap:7,
+  curveEnabled:false,avoidEnabled:false,avoidPhase:'idle',gap:7,wildlifeSafety:true,profile:null,
   targetEffective:0,controller:'MANUAL',steerLimited:false,stopDistance:0};
 }
 export function clearAssists(s){
  Object.assign(s,{accEnabled:false,aebEnabled:false,aebLatched:false,curveEnabled:false,avoidEnabled:false,
-  avoidPhase:'idle',programSteer:null,controller:'MANUAL',targetEffective:0});
+  avoidPhase:'idle',wildlifeSafety:true,programSteer:null,controller:'MANUAL',targetEffective:0});
 }
 export function enableAutonomy(s,{speed=55,lane=-1.8,avoid=false,gap=7}={}){
  Object.assign(s,{target:clamp(speed,0,100),lane,brake:false,accEnabled:true,
@@ -31,10 +31,10 @@ export function wheelAngles(delta){
          sign*Math.atan(WHEELBASE/Math.max(.2,r-sign*TRACK/2))];
 }
 export function stepVehicle(s,ctx,dt){
- const mu=ctx.mu,v=s.v,manual=s.mode==='manual',trial=s.mode==='trial',k=ctx.curvature;
+ const wb=s.profile?.wheelbase||WHEELBASE,mu=ctx.mu,v=s.v,manual=s.mode==='manual',trial=s.mode==='trial',k=ctx.curvature;
  const sensed=ctx.distanceAt(s.s,s.l),targetLaneDist=ctx.distanceAt(s.s,s.lane);
  // Static test barricade only. Passing is allowed only if the other lane sensor is clear.
- if(!manual&&!trial&&s.avoidEnabled){
+ if(!manual&&!trial&&s.avoidEnabled&&!ctx.wildlifeActive){
   if(s.avoidPhase==='idle'&&s.lane<0&&sensed<Math.max(47,v*4.0)&&ctx.distanceAt(s.s,1.8)>Math.max(38,v*3)){
    s.lane=1.8;s.avoidPhase='passing';
   }
@@ -47,16 +47,16 @@ export function stepVehicle(s,ctx,dt){
  s.steerInput=expApproach(s.steerInput,steering,.105,dt);
  const pathK=k/Math.max(.75,1-k*s.l);
  const headingTarget=direct?0:clamp(Math.atan2((s.lane-s.l)*1.44,Math.max(5.0,v*.63+3)),-.38,.38);
- const feed=Math.atan(WHEELBASE*pathK);
+ const feed=Math.atan(wb*pathK);
  const nominal=Math.min(.45,.46/(1+v*.028));
- const maxGrip=Math.atan((mu*.88*G*WHEELBASE)/Math.max(1.8,v*v));
+ const maxGrip=Math.atan((mu*.88*G*wb)/Math.max(1.8,v*v));
  const maxSteer=Math.min(nominal,maxGrip);
  let desired;
  if(trial){desired=v>.03?feed:0;}
  else if(direct){
   // Driver demand is blended with yaw damping. The steering response is continuous
   // and more sensitive at low speeds, with a speed/grip-dependent maximum.
-  const centering=(1-Math.abs(s.steerInput))*(-s.heading*WHEELBASE*3.7/Math.max(3,v));
+  const centering=(1-Math.abs(s.steerInput))*(-s.heading*wb*3.7/Math.max(3,v));
   desired=feed+s.steerInput*nominal+centering;
   // Shoulder assist progressively counters outward input near the carriageway edge.
   const predicted=s.l+v*Math.sin(s.heading)*.42;const edgeBias=clamp((Math.abs(predicted)-(EDGE-.80))/.95,0,1);
@@ -64,7 +64,7 @@ export function stepVehicle(s,ctx,dt){
    desired=desired*(1-edgeBias*.82)+(feed-Math.sign(predicted)*.105)*edgeBias;
   if(v<.04&&Math.abs(s.steerInput)<.004)desired=0;
  }else{
-  desired=feed+Math.atan(WHEELBASE*2.1*(headingTarget-s.heading)/Math.max(v,3.5));
+  desired=feed+Math.atan(wb*2.1*(headingTarget-s.heading)/Math.max(v,3.5));
   if(v<.04&&s.target===0)desired=0;
  }
  s.steerLimited=Math.abs(desired)>maxSteer+.005;
@@ -83,31 +83,32 @@ export function stepVehicle(s,ctx,dt){
    const cap=safeCurveSpeed(ctx.lookCurvature,mu)/3.6;
    if(cap<target){target=cap;s.controller='CURVE ADAPT'}
   }
-  const d=Math.min(sensed,s.lane===ctx.obstacleL?targetLaneDist:Infinity);
-  if(s.accEnabled&&Number.isFinite(d)){
+  const wildlife=ctx.wildlifeActive&&s.wildlifeSafety;
+  const d=Math.min(sensed,ctx.wildlifeActive?targetLaneDist:s.lane===ctx.obstacleL?targetLaneDist:Infinity);
+  if((s.accEnabled||wildlife)&&Number.isFinite(d)){
    const comfort=Math.min(2.65,mu*G*.72);
    const safe=Math.min(Math.sqrt(2*comfort*Math.max(0,d-s.gap)),Math.max(0,(d-s.gap)/1.55));
-   if(safe<target){target=safe;s.controller='ACC · JARAK'}
+   if(safe<target){target=safe;s.controller=wildlife?'AI · BERI JALAN SATWA':'ACC · JARAK'}
   }
   if(s.avoidEnabled&&s.avoidPhase==='passing')s.controller='AUTO · PINDAH LAJUR';
   gas=clamp((target-v)*.65,0,1);
   br=clamp((v-target)*.9,0,1);
-  if(!s.aebEnabled||!Number.isFinite(d))s.aebLatched=false;
-  if(s.aebEnabled&&Number.isFinite(d)&&d<s.stopDistance+v*.32+1.6&&v>.1)s.aebLatched=true;
-  if(s.aebLatched){gas=0;br=1;target=0;s.controller=v>.1?'AEB · REM DARURAT':'AEB · TAHAN REM'}
+  if(!(s.aebEnabled||wildlife)||!Number.isFinite(d))s.aebLatched=false;
+  if((s.aebEnabled||wildlife)&&Number.isFinite(d)&&d<s.stopDistance+v*.32+1.6&&v>.1)s.aebLatched=true;
+  if(s.aebLatched){gas=0;br=1;target=0;s.controller=wildlife?(v>.1?'AI · REM SATWA':'AI · TUNGGU SATWA'):(v>.1?'AEB · REM DARURAT':'AEB · TAHAN REM')}
 
  }
  if(s.brake){gas=0;br=1;target=0;s.controller='REM PENUH'}
  if(br>.03)gas=0;
  s.throttle=gas;s.brakePedal=br;s.targetEffective=manual?0:target*3.6;
- const drag=.5*1.225*.70*v*v,rolling=s.m*G*.009;
- const a=(gas*4350-br*mu*s.m*G-drag-(v>.03?rolling:0))/s.m;
- let vn=clamp(v+a*dt,0,120/3.6),ds=(v+vn)*.5*dt;
+ const drag=.5*1.225*(s.profile?.dragArea||.70)*v*v,rolling=s.m*G*.009;
+ const a=(gas*(s.profile?.driveForce||4350)-br*mu*s.m*G-drag-(v>.03?rolling:0))/s.m;
+ let vn=clamp(v+a*dt,0,(s.profile?.maxSpeed||120)/3.6),ds=(v+vn)*.5*dt;
  s.a=(vn-v)/dt;
  // Integrate the bicycle model in the road's Frenet frame. At zero speed
  // wheels can steer, but neither heading nor lateral position changes.
  let adv=ds,lat=s.l;
- let yawRate=vn*Math.tan(s.steer)/WHEELBASE;
+ let yawRate=vn*Math.tan(s.steer)/wb;
  if(!trial){
   adv=ds*Math.cos(s.heading)/Math.max(.75,1-k*s.l);
   const hn=clamp(s.heading+yawRate*dt-k*adv,-.65,.65);
@@ -122,7 +123,7 @@ export function stepVehicle(s,ctx,dt){
  }else{s.heading=0;lat=s.l;adv=ds;yawRate=vn*pathK;}
  const collisionDist=Math.min(ctx.distanceAt(s.s,lat),sensed);
  let event=null;
- if(!trial&&Number.isFinite(collisionDist)&&adv>=collisionDist&&Math.abs(lat-ctx.obstacleL)<1.6){
+ if(!trial&&Number.isFinite(collisionDist)&&adv>=collisionDist&&(ctx.wildlifeActive||Math.abs(lat-ctx.obstacleL)<1.6||ctx.dynamicCollision)){
   adv=collisionDist;ds=Math.min(ds,adv);vn=0;s.a=0;s.target=0;s.brake=true;
   if(!s.collision)event='collision';s.collision=true;
  }else if(sensed>3)s.collision=false;
