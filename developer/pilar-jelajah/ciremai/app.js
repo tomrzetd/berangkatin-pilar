@@ -1,3 +1,4 @@
+import {loadRijalTerrain,placeRijalTerrain} from '../../../core/world/rijal-assets.mjs';
 import {make125ZR,licensePlate,VEHICLE_PROFILES} from '../../../core/world/vehicles.mjs';
 import {wetRoad} from '../../../core/world/weather.mjs';
 import {createAnimal,SPECIES} from '../../../core/world/wildlife.mjs';
@@ -242,6 +243,29 @@ function teaVariants(){
  variants.push({height:.88,width:1.4,parts:[{g:fill,m:leafMat},{g,m:leafMat}]});
  }return variants;
 }
+
+async function rijalLandmarks(){
+ const library=await loadRijalTerrain(asset),group=new THREE.Group();group.name='PILAR · bentang cadas Rizal';scene.add(group);
+ // Fixed roadside outcrops. Put bases a little below terrain to avoid floating
+ // or exposed flat bottoms. Nearest edge remains well outside the 7.6 m road.
+ for(const [d,l,w,h,a,i] of [
+  [62,-17,5.7,2.4,.42,0],[108,16,4.2,2.05,1.9,1],
+  [190,-24,8.2,3.6,2.5,0],[278,20,5.3,2.6,.8,1],
+  [388,-22,6.8,3.1,.1,0],[510,18,4.5,2.3,1.4,1],
+  [620,-32,11,5.2,2.1,0],[740,22,6.5,3.8,3.1,1],
+  [960,-26,8.5,4.2,.9,0],[1130,25,6.7,3.4,1.5,1],
+  [1320,-31,10,4.6,2.8,0],[1520,18,5.2,2.8,1.8,1]
+ ]){
+  const p=roadPoint(d,l),y=terrain(p.x,p.z)-h*.18;
+  const o=placeRijalTerrain(library,i?'cadas2.glb':'cadas.glb',p.x,y,p.z,w,h,a);if(o)group.add(o);
+ }
+ // Fictional heritage diorama on a distant hill, not an identified Ciremai
+ // historical site. Do not put a medieval castle into the mapped OSM city.
+ const p=roadPoint(188,-116),base=terrain(p.x,p.z)-3.2;
+ const fort=placeRijalTerrain(library,'benteng-old.glb',p.x,base,p.z,54,38,.68);
+ if(fort){fort.name='Benteng tua · diorama fiktif Rizal';fort.userData.fictional=true;group.add(fort)}
+}
+
 async function vegetationV2(){
  const files={tree:'jacaranda-tree.glb',fern:'fern_02.glb',grass:'grass_medium_02.glb',shrub:'shrub_02.glb',rock:'rock_moss_set_01.glb'};
  const loader=new GLTFLoader(), variants={};
@@ -416,7 +440,7 @@ async function buildWorld(){
  };
  loadProgress(39,'Membentuk pegunungan, lembah dan jalur');await new Promise(r=>setTimeout(r,25));makeTerrainV2(ground);
  const shoulder=new THREE.MeshStandardMaterial({map:grassTex,normalMap:shoulderN,normalScale:new THREE.Vector2(.75,.75),color:0xa7a187,roughness:.98});ribbon(-95,ROAD_END+95,-5.52,-3.82,shoulder,1.2,.016,2.2);ribbon(-95,ROAD_END+95,3.82,5.52,shoulder,1.2,.016,2.2);roadMesh=makeRoadSurface(roadMat);wetFX=wetRoad(renderer,scene,roadMat);roadside();teaRows();farmShelters();
- loadProgress(55,'Memuat model pohon, perdu, pakis, rumput dan batu');await new Promise(r=>setTimeout(r,25));await vegetationV2();
+ loadProgress(55,'Memuat model pohon, perdu, pakis, rumput dan batu');await new Promise(r=>setTimeout(r,25));await vegetationV2();await rijalLandmarks();
  // Road obstacle is a traffic barricade with reflective bands, not a crash target.
  const obs=new THREE.Group();const base=new THREE.Mesh(new THREE.BoxGeometry(1.75,.85,.30),new THREE.MeshStandardMaterial({color:0xc2bfb0,roughness:.82}));base.position.y=.55;base.castShadow=true;obs.add(base);
  for(let j=0;j<5;j++){let band=new THREE.Mesh(new THREE.BoxGeometry(.19,.15,.037),new THREE.MeshStandardMaterial({color:0xc74b24,emissive:0x381204,roughness:.62}));band.position.set(-.7+j*.35,.78,.17);band.rotation.z=.30;obs.add(band)}let footM=new THREE.MeshStandardMaterial({color:0x5b6259,roughness:.92});for(let j of [-.65,.65]){let f=new THREE.Mesh(new THREE.BoxGeometry(.36,.12,.8),footM);f.position.set(j,.06,0);obs.add(f)}obstacle=obs;obstacle.position.copy(roadPoint(routeD(obstacleS),obstacleL));obstacle.rotation.y=Math.atan2(roadDx(routeD(obstacleS)),-1);scene.add(obstacle);makeRain();

@@ -1,3 +1,4 @@
+import {loadRijalFleet,makeRijalTraffic} from '../../../core/world/rijal-assets.mjs';
 import {make125ZR,licensePlate,VEHICLE_PROFILES} from '../../../core/world/vehicles.mjs';
 import {wetRoad,rainField,localReflectionProbe} from '../../../core/world/weather.mjs';
 import {createVehicle,wheelAngles} from '../ciremai/vehicle-core.mjs';
@@ -11,7 +12,7 @@ import {smoothRoute,sampleRoute,createTraffic,stepTraffic,clamp,CITY_TRAFFIC_KIN
 import {CITY_LIMIT,FOOTPRINTS,NPC_LANE,ROAD_WIDTHS,createCityWorld,resetFreeVehicle,stepFreeVehicle,vehiclesMeet} from '../../../core/world/city-drive.mjs';
 import {foodCart} from '../../../core/world/street-props.mjs';
 const $=id=>document.getElementById(id),V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
-let renderer,scene,cam,controls,city,traffic,route,carPrototype,carLodPrototype,agents=[],lamps=[],records=[],lastSample=0,paused=false,mode='drive',clock=0,quality='auto',daylight,frameMean=0,frames=0,signalPose,citySky,roadMesh,roadMat,wetFX,rain,player,playerCar,playerVega,playerType='car',weather='clear',hemi,roadNormals,roadRough;
+let renderer,scene,cam,controls,city,traffic,route,carPrototype,carLodPrototype,rijalFleet,agents=[],lamps=[],records=[],lastSample=0,paused=false,mode='drive',clock=0,quality='auto',daylight,frameMean=0,frames=0,signalPose,citySky,roadMesh,roadMat,wetFX,rain,player,playerCar,playerVega,playerType='car',weather='clear',hemi,roadNormals,roadRough;
 const state=createVehicle(),keys=new Set();let playerShell,playerWheels=[],world,probe,selection=null,selectionMarker,spawnPose=null,reflectionMaterials=[],mapBase,orbitYaw=0,orbitPitch=.36,orbitZoom=1,shadowStamp=0,lastShadowPos=V(1e6,0,0);let driveStep=0,driveLook=V(0,1,0),driveCam=0;
 const rng=(n)=>{let x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x)};
 const mat=(c,r=.8,m=0)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m});
@@ -113,6 +114,7 @@ function blobShadow(parent,kind){const shadow=mesh(new T.PlaneGeometry(kind==='c
 // Share each paint material across NPCs; never alter the original player Teslaroy.
 const trafficPaints=[0x9fa7af,0x26343c,0x862c30,0x204d88,0xc8c6bd,0x535752],paintCache=new Map();
 function makeTrafficCar(a){
+ const custom=rijalFleet&&makeRijalTraffic(rijalFleet,a.id);if(custom)return custom;
  const g=new T.Group(),color=trafficPaints[a.id%trafficPaints.length];g.name='Traffic car '+a.id;g.userData.trafficKind='car';g.userData.wheels=[];g.userData.lowWheels=[];
  const tint=m=>{if(m.name!=='PILAR deep metallic teal')return m;const key=color+'|'+m.uuid;if(!paintCache.has(key)){const paint=m.clone();paint.color.setHex(color);paint.name='Traffic paint '+color.toString(16);paintCache.set(key,paint)}return paintCache.get(key)};
  const add=(proto,list)=>{const o=normalizedCar(proto);o.traverse(n=>{if(n.isMesh)n.material=Array.isArray(n.material)?n.material.map(tint):tint(n.material);if(/^Wheel(Front|Rear)[LR]$/.test(n.name))list.push(n)});g.add(o);return o};
@@ -143,7 +145,7 @@ function updateTrafficLOD(){
  for(const g of agents){const d=g.userData;if(!d.far)continue;const dist=g.position.distanceTo(cam.position),useNear=d.near.visible?dist<limit+6:dist<limit-6;d.near.visible=useNear;d.far.visible=!useNear}
 }
 function updateAgents(dt){
- for(const a of traffic.agents){let g=agents[a.id],p=npcPose(a);g.position.set(p.x,.06,p.z);g.rotation.y=p.yaw;const data=g.userData;for(const w of [...data.wheels,...data.lowWheels])w.rotateX(a.v*dt/.35);}
+ for(const a of traffic.agents){let g=agents[a.id],p=npcPose(a);g.position.set(p.x,.06,p.z);g.rotation.y=p.yaw;const data=g.userData;for(const w of [...data.wheels,...data.lowWheels])w.rotateX((w.userData.rollDir||1)*a.v*dt/(w.userData.rollRadius||.35));}
 }
 async function loadTrees(loader){
  // Reuse exactly the optimized Ciremai tree asset with independent transforms; limit nearby copies.
@@ -284,7 +286,7 @@ async function boot(){
  const groundTex=await loader.loadAsync(worldAssetURL('leafy_grass-color.jpg'));groundTex.colorSpace=T.SRGBColorSpace;groundTex.wrapS=groundTex.wrapT=T.RepeatWrapping;groundTex.repeat.set(180,180);ground.material.map=groundTex;ground.material.color.set(0x929d86);const gn=await loader.loadAsync(worldAssetURL('leafy_grass-normal.jpg'));gn.wrapS=gn.wrapT=T.RepeatWrapping;gn.repeat.set(180,180);ground.material.normalMap=gn;ground.material.normalScale.set(.6,.6);ground.material.needsUpdate=true;roadNormals=await loader.loadAsync(worldAssetURL('asphalt_02-normal.jpg'));roadRough=await loader.loadAsync(worldAssetURL('asphalt_02-rough.jpg'));for(const t of [roadNormals,roadRough]){t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;}createRoads(asphalt);distantTerrain();createBuildings();roofDetail();streetDetails();makeSignal();loadText('Memuat kendaraan dan vegetasi dari pustaka PILAR…');
  const gl=new GLTFLoader();carPrototype=(await gl.loadAsync(worldAssetURL('teslaroy-roadworthy.glb'))).scene;try{carLodPrototype=(await gl.loadAsync(worldAssetURL('teslaroy-traffic-lod.glb'))).scene}catch(e){console.warn('LOD kendaraan tidak tersedia; GLB utama dipakai',e.message)}
  try{const hdr=await new RGBELoader().loadAsync(worldAssetURL('sky.hdr'));hdr.mapping=T.EquirectangularReflectionMapping;const pm=new T.PMREMGenerator(renderer);scene.environment=pm.fromEquirectangular(hdr).texture;scene.environmentIntensity=.58;citySky=hdr;scene.background=hdr;scene.backgroundIntensity=.85;scene.backgroundRotation.y=1.1;pm.dispose()}catch(e){console.warn('HDRI:',e.message)}
- await loadTrees(gl);makeAgents();await setupPlayer();
+ loadText('Memuat variasi mobil buatan Rizal…');rijalFleet=await loadRijalFleet(worldAssetURL);await loadTrees(gl);makeAgents();await setupPlayer();
  selectionMarker=new T.Group();const ring=new T.Mesh(new T.RingGeometry(1.6,1.83,40),new T.MeshBasicMaterial({color:0xcdf8a0,side:T.DoubleSide,depthTest:true}));ring.rotation.x=-Math.PI/2;selectionMarker.add(ring);const arrow=new T.Mesh(new T.ConeGeometry(.45,.95,3),new T.MeshBasicMaterial({color:0xcdf8a0}));arrow.rotation.x=Math.PI/2;arrow.position.z=.75;selectionMarker.add(arrow);selectionMarker.visible=false;scene.add(selectionMarker);
  rain=rainField(scene,700);setMode('drive');applyQuality();setCityWeather('clear');$('loading').hidden=true;requestAnimationFrame(loop)
 }

@@ -1,7 +1,7 @@
 # PILAR Jelajah
 **Dunia simulasi lokal / lab mobilitas berbasis inkuiri**
 
-PILAR Jelajah adalah nama payung dua map: Ciremai Drive Lab v0.6.3 dan Kuningan Virtual City alpha 0.3.2
+PILAR Jelajah adalah nama payung dua map: Ciremai Drive Lab v0.6.4 dan Kuningan Virtual City alpha 0.3.3
 (rekonstruksi dan lab lalu lintas awal). Buka dari Hub atau
 `apps/pilar-jelajah/index.html`, melalui server statis, GitHub Pages atau
 PILAR Hub Desktop/Android. File individual di repo tidak dirancang dibuka
@@ -140,3 +140,10 @@ kemacetan serta Blockly kendali lampu lalu lintas.
 - [125ZR oleh Shazwan Jafri](https://skfb.ly/pMAUN), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), menggantikan model Vega prosedural sebagai motor pilihan pemain. GLB lokal dioptimalkan dari 3.580 mesh / 301.166 segitiga menjadi 54 mesh kelompok material/artikulasi / sekitar 80 ribu segitiga. Roda depan, belakang, kemudi dan pengendara asli PILAR tetap dianimasikan. Profil fisika sebelumnya adalah model pembelajaran aproksimatif, bukan spesifikasi pabrikan.
 - HUD sensor dan AI kini disusun vertikal dengan jarak responsif berdasarkan tinggi konten. Di City, tombol kendaraan/kamera/reset berada setelah judul, subjudul dan creator ID, termasuk saat teks nama jalan membungkus.
 - Proses aset: `developer/pilar-jelajah/assets/prepare-125zr.py` dan `simplify-125zr.py`; sumber & lisensi di `assets/world/licenses/125zr-CC-BY-4.0.md`.
+
+### Ciremai 0.6.4 / City 0.3.3 · Paket model internal Rizal
+
+- 11 GLB dari myasset.zip dikelola dalam pustaka bersama: enam tipe bodi mobil (dua pasangan LOD), dua relief cadas, dan benteng yang ditempatkan sebagai diorama fiktif jauh dari jalan Ciremai. Tidak mengubah peta OSM atau mengklaim situs sejarah lokal.
+- NPC memakai skala yang tidak melebihi footprint fisika, empat pivot roda, cat beragam, lapisan kaca/lampu bergaya dan LOD dekat/jauh. Kendaraan pilihan pemain tetap Teslaroy dan 125ZR.
+- Material batu nonmetalik dan variasi pigmen prosedural. Cadas tidak memasuki ruas uji, sehingga kendali otonom dan fisika dasar tidak diubah.
+- Sumber: aset buatan Rizal Abdurrahman; lihat [catatan aset](../assets/world/licenses/rijal-myasset.md). Script persiapan: `developer/pilar-jelajah/assets/prepare-rijal-pack.py`.

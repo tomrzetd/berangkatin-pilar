@@ -49,3 +49,5 @@ GitHub Issue supaya segera diperbaiki.
 - Aset prosedural khas kota (fasad, gerobak, roda dua), Vega 2006, pengendara berhelm biru motif petir, dan satwa dibuat untuk PILAR. Foto referensi pengguna tidak didistribusikan.
 
 - "125ZR" (https://skfb.ly/pMAUN) by Shazwan Jafri is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/). Aset turunan PILAR: optimasi mesh, material, skala/pivot; kredit & perubahan di [125zr-CC-BY-4.0.md](assets/world/licenses/125zr-CC-BY-4.0.md).
+
+- **Paket model 3D internal PILAR** — Rizal Abdurrahman (car-lite2–9, cadas, cadas2, benteng-old). Model disediakan oleh pengembang; optimasi mesh/material dan penempatan oleh PILAR. [Catatan aset](assets/world/licenses/rijal-myasset.md).

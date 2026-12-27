@@ -54,5 +54,12 @@ const root=path.resolve(__dirname,'../..');
  assert(mj.asset.extras.author.includes('Shazwan Jafri'));assert(mj.asset.extras.license.includes('CC-BY-4.0'));
  for(const kind of ['body','steering','frontWheel','rearWheel'])assert(mj.nodes.some(n=>n.name?.startsWith(kind+'__')));
  assert(mj.meshes.length<70&&triangleCount('125zr-pilar.glb')<100000);
- console.log('PASS 17 reusable assets, ODbL snapshot, traffic signal and car-only following · 3 densities · steering/yaw in 4 directions, OSM corner continuity');
+ const rijalNames=[...Array.from({length:8},(_,i)=>'car-lite'+(i+2)+'.glb'),'cadas.glb','cadas2.glb','benteng-old.glb'];
+ for(const name of rijalNames){
+  const b=fs.readFileSync(path.join(root,'assets/world/models',name)),j=JSON.parse(b.subarray(20,20+b.readUInt32LE(12)).toString());
+  assert.equal(j.asset.extras.author,'Rizal Abdurrahman');
+  if(name.startsWith('car-')){assert(j.nodes.some(n=>n.name==='body'));for(let i=0;i<4;i++)assert(j.nodes.some(n=>n.name==='wheel_'+i));assert(triangleCount(name)<20000,'mobile NPC triangle budget');}
+ }
+ assert.equal(bundled.filter(a=>a.creator==='Rizal Abdurrahman').length,11);
+ console.log('PASS '+bundled.length+' reusable assets incl. 11 Rizal models, ODbL snapshot, traffic signal and car-only following · 3 densities · steering/yaw in 4 directions, OSM corner continuity');
 })().catch(e=>{console.error(e);process.exit(1)})
