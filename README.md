@@ -138,15 +138,24 @@ Menambah aplikasi baru:
 5. Minta izin kamera atau mikrofon hanya saat benar-benar dipakai.
 6. Jalankan semua uji sebelum mengirim perubahan.
 
-## Dukung pengembang
+## Dukung pengembangan PILAR
 
-PILAR gratis untuk sekolah mana pun, dan semua fiturnya tetap gratis. Dukungan sifatnya sukarela, tidak membuka fitur tambahan, dan tidak pernah ditampilkan di dalam aplikasi yang dipakai siswa. Berbagi PILAR ke rekan guru dan mengirim masukan juga sudah sangat membantu.
+PILAR hadir sebagai ruang belajar yang dapat diakses oleh sekolah mana pun. Semua fitur tetap gratis dan dukungan bersifat sukarela; tidak menjadi syarat untuk mengakses aplikasi. Berbagi PILAR kepada rekan guru, mencoba modul bersama siswa, dan menyampaikan masukan juga merupakan bentuk dukungan yang berarti.
 
-Kalau Bapak/Ibu ingin ikut membantu biaya perangkat uji, IFP, komponen elektronik, dan hosting, dukungan bisa dikirim lewat QRIS pribadi pengembang berikut. QRIS ini bukan rekening sekolah atau dinas. Berapa pun jumlahnya, terima kasih banyak.
+Bagi Bapak/Ibu yang berkenan turut mendukung pengembangan, dukungan digunakan untuk membantu pengadaan perangkat uji, IFP, komponen elektronik, pengembangan aset 3D, pemeliharaan simulasi, dan hosting. Tersedia dua pilihan kanal dukungan pribadi pengembang (bukan rekening sekolah atau dinas):
+
+### 1. QRIS
 
 <p align="center"><img src="docs/gambar/qris-dukungan.png" alt="QRIS dukungan pengembang PILAR" width="260"></p>
 
-Nama penerima di aplikasi pembayaran harus **Kamonesan, Apps & Embedde** (Kuningan), NMID **ID1026641975259**. Kalau yang muncul berbeda, jangan lanjutkan pembayaran dan kabari kami lewat Issue.
+Pastikan nama penerima di aplikasi pembayaran adalah **Kamonesan, Apps & Embedde** (Kuningan), NMID **ID1026641975259**. Jika berbeda, mohon tidak melanjutkan transaksi dan sampaikan melalui GitHub Issues.
+
+### 2. PayPal
+
+- [Dukung pengembangan melalui PayPal](https://www.paypal.com/donate/?business=jatihisivalley%40gmail.com&currency_code=USD)
+- Akun tujuan: `jatihisivalley@gmail.com`
+
+Pembayaran diproses oleh layanan pihak ketiga dan memerlukan koneksi internet. PILAR tidak menyimpan data pembayaran.
 
 ## Pembuat
 
@@ -176,24 +185,12 @@ Buka **PILAR Jelajah** dari Hub atau `apps/pilar-jelajah/index.html`.
   berdasarkan foto referensi, velg racing alloy dan pengendara berhelm full-face
   biru motif petir, 25 blok khusus dan enam preset Blockly, satwa
   acak, safe autonomous driving berbasis aturan, HUD keputusan AI dan praktikum.
-- **Kuningan Virtual City alpha 0.2**: 174 ruas jalan, 2.860 tapak bangunan OSM,
-  dua mode Drive dan Virtual Tour, peta tersimpan, opsi kendaraan dan cuaca,
+- **Kuningan Virtual City alpha 0.3**: 174 ruas jalan, 2.860 tapak bangunan OSM,
+  Drive bebas dengan collision, Virtual Tour dengan Put Here, peta tersimpan, kendaraan dan cuaca,
   detail jalan/fasad/atap, eksperimen lalu lintas mobil NPC dengan variasi cat; tanpa sepeda/motor kosong (Vega berpengendara khusus pemain).
   Kedua map memakai PBR + Fresnel dan refleksi planar jalan basah pada tier
-  tinggi; belum merupakan path tracing penuh atau peta fotorealistis lengkap.
+  tinggi; City menambahkan probe refleksi lokal bertahap untuk bodi mobil; belum merupakan path tracing penuh atau peta fotorealistis lengkap.
 - **PILAR World Asset Library**: `assets/world/`, dengan katalog lisensi, hash,
   aset terpasang dan calon aset, dipakai bersama kedua map.
 
 Lihat [arsitektur dan cara membangun ulang](docs/pilar-jelajah.md).
-
-## Dukungan pengembangan PILAR
-
-PILAR dikembangkan untuk menghadirkan pengalaman pembelajaran, eksplorasi,
-komputasi, dan rekayasa yang dapat berjalan offline. Jika ingin mendukung
-pengembangan aset 3D, simulasi, dan optimasi perangkat secara sukarela:
-
-- [Donasi melalui PayPal](https://www.paypal.com/donate/?business=jatihisivalley%40gmail.com&currency_code=USD)
-- Akun tujuan: `jatihisivalley@gmail.com`
-
-Donasi bersifat sukarela, bukan syarat akses. Pembayaran dilakukan di situs
-PayPal (memerlukan internet); PILAR tidak menyimpan data pembayaran.

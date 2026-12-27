@@ -52,7 +52,7 @@ export function createTraffic(route,{count=10,speed=9,signalAt=route.total*.7,ki
  return {route,agents,signalAt,elapsed:0,green:18,red:13,maxSpeed:speed,passed:0,delay:0,phase:'green',queue:0};
 }
 const length=a=>a.kind==='car'?4.55:a.kind==='motor'?2.1:1.8;
-export function stepTraffic(t,dt){
+export function stepTraffic(t,dt,{blocked=()=>false}={}){
  t.elapsed+=dt;let phase=t.elapsed%(t.green+t.red+3);t.phase=phase<t.green?'green':phase<t.green+3?'amber':'red';t.queue=0;
  const sorted=[...t.agents].sort((a,b)=>b.s-a.s);
  for(let i=0;i<sorted.length;i++){
@@ -62,12 +62,13 @@ export function stepTraffic(t,dt){
   const desired=t.maxSpeed*(a.kind==='bike'?.52:a.kind==='motor'?1.04:.92);
   const safe=Math.min(desired,Math.sqrt(2*3.2*Math.max(0,gap)),Math.max(0,gap/1.15));
   a.v=clamp(a.v+clamp(safe-a.v,-4*dt,2.25*dt),0,desired);
-  const advance=Math.max(0,Math.min(a.v*dt,gap));
+  let advance=Math.max(0,Math.min(a.v*dt,gap));
+  if(advance>0&&blocked(a,a.s+advance))advance=0;
   a.s+=advance;
   if(advance<a.v*dt-1e-8)a.v=advance/dt;
   if(a.s< t.signalAt&&a.v<.65){a.wait+=dt;t.delay+=dt;if(t.signalAt-a.s<65)t.queue++}
   if(old<t.signalAt&&a.s>=t.signalAt){a.passed++;t.passed++}
-  if(a.s>=t.route.total-2){const min=Math.min(...t.agents.filter(x=>x!==a).map(x=>x.s),Infinity);if(min>length(a)+5){a.s=0;a.v=0}else{a.s=t.route.total-2;a.v=0}}
+  if(a.s>=t.route.total-2){const min=Math.min(...t.agents.filter(x=>x!==a).map(x=>x.s),Infinity);if(min>length(a)+5&&!blocked(a,0)){a.s=0;a.v=0}else{a.s=t.route.total-2;a.v=0}}
  }
  return t;
 }

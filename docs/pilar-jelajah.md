@@ -1,7 +1,7 @@
 # PILAR Jelajah
 **Dunia simulasi lokal / lab mobilitas berbasis inkuiri**
 
-PILAR Jelajah adalah nama payung dua map: Ciremai Drive Lab v0.6 dan Kuningan Virtual City alpha 0.2.1
+PILAR Jelajah adalah nama payung dua map: Ciremai Drive Lab v0.6 dan Kuningan Virtual City alpha 0.3
 (rekonstruksi dan lab lalu lintas awal). Buka dari Hub atau
 `apps/pilar-jelajah/index.html`, melalui server statis, GitHub Pages atau
 PILAR Hub Desktop/Android. File individual di repo tidak dirancang dibuka
@@ -19,7 +19,7 @@ langsung dengan `file://`; runtime **tidak memerlukan CDN/API**.
   plat Teslaroy, profil dinamika motor/mobil.
 - `core/world/weather.mjs`: shader PBR/Fresnel, hujan, reflected render pass.
 - `core/world/wildlife.mjs`: model satwa prosedural dan animasi.
-- `assets/world/`: 15 model, tekstur/material, HDRI dan impostor bersama;
+- `assets/world/`: 16 model, tekstur/material, HDRI dan impostor bersama;
   katalog menyimpan SHA-256, sumber, pencipta, lisensi, dan status.
 - `developer/pilar-jelajah/`: source, file lock npm, converter OSM dan build.
 
@@ -35,9 +35,7 @@ proyeksi lokal meter, bukan CRS presisi tinggi.
 Fasad prosedural, kubah ilustratif, gerobak, jalur dan marka simulasi,
 lampu serta detail bangunan **tidak** merupakan survei atau representasi
 persis keadaan lapangan. Titik lampu adalah alat eksperimen.
-Ruas Siliwangi digunakan sebagai koridor ujicoba. Kendaraan baru bergerak
-di koridor terpilih dengan model mengikuti kendaraan dan fase lampu; pengguna dapat mengemudi pada koridor ini dengan WASD dan sentuhan. Belum
-mendukung navigasi bebas seluruh graf kota atau perilaku multi-persimpangan. Perubahan fase/volume dapat diuji dan data diekspor CSV.
+Ruas Siliwangi digunakan sebagai koridor ujicoba NPC dengan model mengikuti kendaraan dan fase lampu. Pemain memiliki kemudi koordinat dunia bebas, dapat berbelok ke jalan lain dan mundur. Virtual Tour menyediakan orbit/pan/zoom, klik peta atau scene untuk memilih lokasi jalan, balik arah dan Put Here. NPC tetap berjalan pada koridor eksperimen (bukan sistem lalu lintas multi-persimpangan). Perubahan fase/volume dapat diuji dan data diekspor CSV.
 
 ## Build dan uji
 
@@ -108,7 +106,7 @@ kemacetan serta Blockly kendali lampu lalu lintas.
   ACC/AEB, estimasi jarak rem; hindari menyalip satwa, lanjut jika aman.
 - Cuaca: cerah, mendung, hujan, kabut. Jalan basah memakai material PBR,
   Fresnel dari ray refleksi analitik dan ripple; mode detail menambahkan render
-  ulang scene melalui kamera cermin planar terbatas 384²/10 Hz. Ciremai memakai
+  ulang scene melalui kamera cermin planar terbatas hingga 384 piksel per sisi / 5,5 Hz. Ciremai memakai
   bidang lokal di sekitar kendaraan; permukaan yang tidak sebidang beralih ke
   refleksi langit. Tidak ada hardware ray tracing atau path tracing penuh.
 - Kota: menu Drive / Virtual Tour; peta tersimpan di Tour dengan legenda.
@@ -121,3 +119,11 @@ kemacetan serta Blockly kendali lampu lalu lintas.
 - NPC memakai mobil GLB lengkap dengan roda dan enam variasi warna; roda dua NPC dihapus sementara. Vega pribadi dan pengendaranya tetap tersedia.
 - Kemudi memakai konvensi lateral/yaw yang sama dengan Ciremai, sudut roda depan Ackermann, respons bodi, langkah fisika tetap 120 Hz dan kamera chase yang mengikuti arah kendaraan secara halus. Sambungan koridor OSM diperhalus dengan deviasi terbatas 0,65 m; bukan navigasi bebas seluruh jaringan jalan.
 - Uji regresi arah kiri/kanan di empat orientasi dunia, pelepasan kemudi, kontinuitas tikungan, dan trafik pada tiga kepadatan.
+
+### City 0.3 · eksplorasi bebas, collision, refleksi
+
+- `core/world/city-drive.mjs`: dinamika bicycle model koordinat dunia, 120 Hz; sudut roda dan lag input, mundur, grip jalan basah dan batas area. Broad phase spatial hash, jejak kendaraan berorientasi, poligon bangunan dan hitbox tiang, pohon serta gerobak. NPC berhenti jika pemain menutup jalur; collision memakai proxy 2D, bukan simulasi deformasi.
+- Drive: WASD/sentuhan, S rem lalu tahan untuk mundur, spasi rem penuh; kamera Chase, Scenic, Bonnet dan Orbit; seret, scroll atau pinch. Tour: panning/orbit/zoom dan WASD/QE, klik jalan di scene/peta, pilih arah, Put Here memeriksa lokasi aman sebelum kembali ke Drive.
+- Refleksi: shader permukaan basah Schlick/Fresnel, noise genangan dua skala, gelombang, filter lima tap, transisi batas UV dan render target mengikuti aspek. Probe kubus lokal pada material cat/metal/kaca pemain di City, capture per-face bertahap (6 sisi, double buffer), HDRI sebagai fallback; tidak dikombinasikan dengan pass planar hujan dalam frame yang sama. Ini PBR/refleksi raster, **bukan hardware ray tracing**.
+- LOD mobil NPC turunan Teslaroy asli (72.768 menjadi 14.680 segitiga, ~80% lebih sedikit), jarak adaptif dan hysteresis. Batching geometri jalan/bangunan tetap dipakai; peta statis dicache di canvas, bayangan diperbarui sesuai posisi dan interval. Performa HP fisik perlu diuji lebih lanjut. Analisis teknis arsip referensi Eden Falls mengilhami probe lokal dan pembatasan update; kode/asset game tidak dipakai.
+- Kanal dukungan sukarela QRIS dan PayPal hanya ada di README.

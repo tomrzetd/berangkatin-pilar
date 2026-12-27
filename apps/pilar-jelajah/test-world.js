@@ -49,5 +49,6 @@ const root=path.resolve(__dirname,'../..');
   for(let i=0;i<30*240;i++){const old=t.agents.map(a=>a.s);stepTraffic(t,1/30);if(t.phase==='red'){sawRed=true;for(const a of t.agents)assert(!(old[a.id]<t.signalAt-.25&&a.s>=t.signalAt),'red crossing blocked')}sawQueue||=t.queue>0;assert(t.agents.every(a=>Number.isFinite(a.s)&&a.v>=0&&a.s>=0&&a.s<=r.total));const sorted=[...t.agents].sort((a,b)=>a.s-b.s);for(let j=1;j<sorted.length;j++)assert(sorted[j].s-sorted[j-1].s >=4.55-1e-6,'cars remain separated')}
   assert(sawRed&&sawQueue&&t.passed>0&&t.delay>0)
  }
- console.log('PASS 15 reusable assets, ODbL snapshot, traffic signal and car-only following · 3 densities · steering/yaw in 4 directions, OSM corner continuity');
+ const triangleCount=name=>{const b=fs.readFileSync(path.join(root,'assets/world/models',name)),j=JSON.parse(b.subarray(20,20+b.readUInt32LE(12)).toString());return j.meshes.reduce((n,m)=>n+m.primitives.reduce((sum,p)=>sum+(j.accessors[p.indices]?.count||j.accessors[p.attributes.POSITION].count)/3,0),0)};assert(triangleCount('teslaroy-traffic-lod.glb')<triangleCount('teslaroy-roadworthy.glb')*.25);
+ console.log('PASS 16 reusable assets, ODbL snapshot, traffic signal and car-only following · 3 densities · steering/yaw in 4 directions, OSM corner continuity');
 })().catch(e=>{console.error(e);process.exit(1)})

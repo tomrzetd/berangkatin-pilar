@@ -69,6 +69,18 @@
       "status": "bundled"
     },
     {
+      "id": "teslaroy-traffic-lod.glb",
+      "path": "models/teslaroy-traffic-lod.glb",
+      "category": "vehicle",
+      "creator": "Teslaroy / PILAR owner",
+      "license": "User-supplied; permission for public PILAR distribution",
+      "source": "assets/world/licenses/teslaroy-source.txt",
+      "sha256": "af811117ce66bdce83f389db8b48dfdaca4395f4ca81a5762e5e78a0fadc2108",
+      "bytes": 797796,
+      "status": "bundled",
+      "notes": "PILAR distant traffic LOD derived from authorized Teslaroy mesh (14,680 triangles; original 72,768). No additional source assets."
+    },
+    {
       "id": "tree-impostor.png",
       "path": "models/tree-impostor.png",
       "category": "vegetation",

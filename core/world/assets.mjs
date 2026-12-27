@@ -1,6 +1,6 @@
 // The public, local runtime paths. Every map uses the same versioned library.
 const folders = {
-  'teslaroy-roadworthy.glb':'models', 'jacaranda-tree.glb':'models',
+  'teslaroy-roadworthy.glb':'models', 'teslaroy-traffic-lod.glb':'models', 'jacaranda-tree.glb':'models',
   'fern_02.glb':'models', 'grass_medium_02.glb':'models',
   'shrub_02.glb':'models', 'rock_moss_set_01.glb':'models',
   'tree-impostor.png':'models','sky.hdr':'environment',

@@ -18,7 +18,7 @@ if standalone:
 else:
  target=root/'apps/ciremai-drive-lab/index.html'
  # Local offline runtime, so Hub native shim and cache work without extra CDN.
- html=html.replace('<!-- ASSETS --><script type="module">/* APP */</script>','<script type="module" src="./app.bundle.js"></script>')
+ html=html.replace('<!-- ASSETS --><script type="module">/* APP */</script>','<script type="module" src="./app.bundle.js?v=0.6.1"></script>')
  (target.parent/'app.bundle.js').write_text(app)
 target.write_text(html)
 print(target, target.stat().st_size)

@@ -43,7 +43,7 @@ GitHub Issue supaya segera diperbaiki.
 - Poly Haven (CC0) — HDRI, material dan vegetasi; sumber rinci, perubahan aset,
   hash dan status kandidat pada `assets/world/catalog.json` dan `assets/world/licenses/`.
 - Model Teslaroy dari pengguna, izin publikasi PILAR dikonfirmasi pemilik proyek.
-  Tidak otomatis dilisensikan ulang untuk redistribusi pihak ketiga.
+  LOD NPC hasil decimate model Teslaroy yang sama; tidak otomatis dilisensikan ulang untuk redistribusi pihak ketiga.
 - Data peta Kuningan © OpenStreetMap contributors, ODbL 1.0. Database hasil ekstrak
   tersedia pada `apps/kuningan-virtual-city/data/kuningan.json` dan berlisensi ODbL.
 - Aset prosedural khas kota (fasad, gerobak, roda dua), Vega 2006, pengendara berhelm biru motif petir, dan satwa dibuat untuk PILAR. Foto referensi pengguna tidak didistribusikan.
