@@ -181,13 +181,12 @@ Aplikasi sudah dicoba di browser laptop, Electron, dan IFP Android, tetapi belum
 
 Buka **PILAR Jelajah** dari Hub atau `apps/pilar-jelajah/index.html`.
 
-- **Ciremai Drive Lab v0.6.2**: Teslaroy R 12 AL, model Vega 2006 oranye-hitam
-  berdasarkan foto referensi, velg racing alloy dan pengendara berhelm full-face
+- **Ciremai Drive Lab v0.6.3**: Teslaroy R 12 AL, Yamaha 125ZR (Shazwan Jafri, CC BY 4.0), pengendara berhelm full-face
   biru motif petir, 25 blok khusus dan enam preset Blockly, satwa
   acak, safe autonomous driving berbasis aturan, HUD keputusan AI dengan jalur prediksi, panah dan target holografik; lapisan pencegah kontak dalam model simulasi; praktikum.
-- **Kuningan Virtual City alpha 0.3.1**: 174 ruas jalan, 2.860 tapak bangunan OSM,
+- **Kuningan Virtual City alpha 0.3.2**: 174 ruas jalan, 2.860 tapak bangunan OSM,
   Drive bebas dengan collision, Virtual Tour dengan Put Here (titik penanda = posisi awal Drive dan reset), mini-map berlegenda, peta tersimpan, kendaraan dan cuaca,
-  detail jalan/fasad/atap, eksperimen lalu lintas mobil NPC dengan variasi cat; tanpa sepeda/motor kosong (Vega berpengendara khusus pemain).
+  detail jalan/fasad/atap, eksperimen lalu lintas mobil NPC dengan variasi cat; tanpa sepeda/motor kosong (125ZR berpengendara khusus pemain).
   Kedua map memakai PBR + Fresnel dan refleksi planar jalan basah pada tier
   tinggi; City menambahkan probe refleksi lokal bertahap untuk bodi mobil; belum merupakan path tracing penuh atau peta fotorealistis lengkap.
 - **PILAR World Asset Library**: `assets/world/`, dengan katalog lisensi, hash,

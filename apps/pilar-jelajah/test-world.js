@@ -50,5 +50,9 @@ const root=path.resolve(__dirname,'../..');
   assert(sawRed&&sawQueue&&t.passed>0&&t.delay>0)
  }
  const triangleCount=name=>{const b=fs.readFileSync(path.join(root,'assets/world/models',name)),j=JSON.parse(b.subarray(20,20+b.readUInt32LE(12)).toString());return j.meshes.reduce((n,m)=>n+m.primitives.reduce((sum,p)=>sum+(j.accessors[p.indices]?.count||j.accessors[p.attributes.POSITION].count)/3,0),0)};assert(triangleCount('teslaroy-traffic-lod.glb')<triangleCount('teslaroy-roadworthy.glb')*.25);
- console.log('PASS 16 reusable assets, ODbL snapshot, traffic signal and car-only following · 3 densities · steering/yaw in 4 directions, OSM corner continuity');
+ const motor=fs.readFileSync(path.join(root,'assets/world/models/125zr-pilar.glb')),mj=JSON.parse(motor.subarray(20,20+motor.readUInt32LE(12)).toString());
+ assert(mj.asset.extras.author.includes('Shazwan Jafri'));assert(mj.asset.extras.license.includes('CC-BY-4.0'));
+ for(const kind of ['body','steering','frontWheel','rearWheel'])assert(mj.nodes.some(n=>n.name?.startsWith(kind+'__')));
+ assert(mj.meshes.length<70&&triangleCount('125zr-pilar.glb')<100000);
+ console.log('PASS 17 reusable assets, ODbL snapshot, traffic signal and car-only following · 3 densities · steering/yaw in 4 directions, OSM corner continuity');
 })().catch(e=>{console.error(e);process.exit(1)})

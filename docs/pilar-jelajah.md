@@ -1,7 +1,7 @@
 # PILAR Jelajah
 **Dunia simulasi lokal / lab mobilitas berbasis inkuiri**
 
-PILAR Jelajah adalah nama payung dua map: Ciremai Drive Lab v0.6.2 dan Kuningan Virtual City alpha 0.3.1
+PILAR Jelajah adalah nama payung dua map: Ciremai Drive Lab v0.6.3 dan Kuningan Virtual City alpha 0.3.2
 (rekonstruksi dan lab lalu lintas awal). Buka dari Hub atau
 `apps/pilar-jelajah/index.html`, melalui server statis, GitHub Pages atau
 PILAR Hub Desktop/Android. File individual di repo tidak dirancang dibuka
@@ -14,7 +14,7 @@ langsung dengan `file://`; runtime **tidak memerlukan CDN/API**.
 - `apps/kuningan-virtual-city/`: runtime kota + database lokal OSM.
 - `core/world/assets.mjs`: resolver aset yang dipakai bersama.
 - `core/world/traffic.mjs`: model arus lalu lintas jalur tunggal, fixed-step.
-- `core/world/street-props.mjs`: model prosedural asli roda dua dan gerobak; kota tidak merender manusia NPC; pengendara Vega dipilih pengguna.
+- `core/world/street-props.mjs`: model prosedural asli roda dua dan gerobak; kota tidak merender manusia NPC; pengendara Yamaha 125ZR dipilih pengguna.
 - `core/world/vehicles.mjs`: motor Vega oranye-hitam dari foto referensi,
   plat Teslaroy, profil dinamika motor/mobil.
 - `core/world/weather.mjs`: shader PBR/Fresnel, hujan, reflected render pass.
@@ -134,3 +134,9 @@ kemacetan serta Blockly kendali lampu lalu lintas.
 - HUD dan overlay 3D PILAR memperlihatkan prediksi pengendali asli (simulasi klon state, horizon 8 detik), batas lintasan, panah, target bumper dan kotak objek sensor. Biru: jalur; hijau: perubahan lajur; amber: pengereman/berhenti. Tidak memakai UI atau aset sistem kendaraan komersial. Prediksi menyimpan asumsi satwa belum selesai menyeberang.
 - City: Put Here memindah model dan state fisika ke **pose penanda yang sama** (snap ke ruas yang dapat dilalui), lalu masuk Drive. Jika titik terisi NPC, tidak memindahkan ke titik lain diam-diam. Reset Drive mengulang pose keberangkatan terpilih; pergantian mode mempertahankan posisi; pergantian tipe kendaraan ditolak bila footprint baru tidak muat. Mini-map dan legenda tetap terlihat saat Drive; sentuh untuk kembali ke Tour.
 - Uji regresi: 39 kasus tambahan sensor footprint, termasuk rem terlambat, tiga nilai grip, dua kendaraan dan 18 keberhasilan menghindar; prediksi tidak memutasi state asli.
+
+### Ciremai 0.6.3 / City 0.3.2 · Yamaha 125ZR dan tata letak HUD
+
+- [125ZR oleh Shazwan Jafri](https://skfb.ly/pMAUN), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), menggantikan model Vega prosedural sebagai motor pilihan pemain. GLB lokal dioptimalkan dari 3.580 mesh / 301.166 segitiga menjadi 54 mesh kelompok material/artikulasi / sekitar 80 ribu segitiga. Roda depan, belakang, kemudi dan pengendara asli PILAR tetap dianimasikan. Profil fisika sebelumnya adalah model pembelajaran aproksimatif, bukan spesifikasi pabrikan.
+- HUD sensor dan AI kini disusun vertikal dengan jarak responsif berdasarkan tinggi konten. Di City, tombol kendaraan/kamera/reset berada setelah judul, subjudul dan creator ID, termasuk saat teks nama jalan membungkus.
+- Proses aset: `developer/pilar-jelajah/assets/prepare-125zr.py` dan `simplify-125zr.py`; sumber & lisensi di `assets/world/licenses/125zr-CC-BY-4.0.md`.

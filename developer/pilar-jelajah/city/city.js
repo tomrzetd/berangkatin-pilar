@@ -1,4 +1,4 @@
-import {makeVega,licensePlate,VEHICLE_PROFILES} from '../../../core/world/vehicles.mjs';
+import {make125ZR,licensePlate,VEHICLE_PROFILES} from '../../../core/world/vehicles.mjs';
 import {wetRoad,rainField,localReflectionProbe} from '../../../core/world/weather.mjs';
 import {createVehicle,wheelAngles} from '../ciremai/vehicle-core.mjs';
 import * as T from 'three';
@@ -163,7 +163,7 @@ function resetDrive(p=null){
  resetFreeVehicle(state,target,VEHICLE_PROFILES[playerType]);keys.clear();if(player)placePlayer(0,true);return true
 }
 const setStatus=t=>{$('driveStatus').textContent=t};
-function setupPlayer(){
+async function setupPlayer(){
  player=new T.Group();player.name='PILAR city player';scene.add(player);
  playerCar=normalizedCar(carPrototype);player.add(playerCar);
  playerCar.traverse(o=>{if(o.isMesh)o.castShadow=true});player.updateMatrixWorld(true);
@@ -180,7 +180,7 @@ function setupPlayer(){
   playerWheels.push({o,q:o.quaternion.clone(),front,side});
  }});
  licensePlate(playerShell,-2.29,-.02);blobShadow(playerCar,'car');
- playerVega=makeVega();blobShadow(playerVega.root,'motor');player.add(playerVega.root);playerVega.root.visible=false;resetDrive();probe=localReflectionProbe(renderer,scene,reflectionMaterials,player);
+ playerVega=await make125ZR(worldAssetURL('125zr-pilar.glb'));if(playerVega.root.userData.fallback)$('vehicleType').querySelector('option[value="vega"]').textContent='125ZR · model cadangan';blobShadow(playerVega.root,'motor');player.add(playerVega.root);playerVega.root.visible=false;resetDrive();probe=localReflectionProbe(renderer,scene,reflectionMaterials,player);
 }
 function chooseVehicle(type){
  if(!player||!FOOTPRINTS[type])return;const prev=playerType;playerType=type;
@@ -284,7 +284,7 @@ async function boot(){
  const groundTex=await loader.loadAsync(worldAssetURL('leafy_grass-color.jpg'));groundTex.colorSpace=T.SRGBColorSpace;groundTex.wrapS=groundTex.wrapT=T.RepeatWrapping;groundTex.repeat.set(180,180);ground.material.map=groundTex;ground.material.color.set(0x929d86);const gn=await loader.loadAsync(worldAssetURL('leafy_grass-normal.jpg'));gn.wrapS=gn.wrapT=T.RepeatWrapping;gn.repeat.set(180,180);ground.material.normalMap=gn;ground.material.normalScale.set(.6,.6);ground.material.needsUpdate=true;roadNormals=await loader.loadAsync(worldAssetURL('asphalt_02-normal.jpg'));roadRough=await loader.loadAsync(worldAssetURL('asphalt_02-rough.jpg'));for(const t of [roadNormals,roadRough]){t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;}createRoads(asphalt);distantTerrain();createBuildings();roofDetail();streetDetails();makeSignal();loadText('Memuat kendaraan dan vegetasi dari pustaka PILAR…');
  const gl=new GLTFLoader();carPrototype=(await gl.loadAsync(worldAssetURL('teslaroy-roadworthy.glb'))).scene;try{carLodPrototype=(await gl.loadAsync(worldAssetURL('teslaroy-traffic-lod.glb'))).scene}catch(e){console.warn('LOD kendaraan tidak tersedia; GLB utama dipakai',e.message)}
  try{const hdr=await new RGBELoader().loadAsync(worldAssetURL('sky.hdr'));hdr.mapping=T.EquirectangularReflectionMapping;const pm=new T.PMREMGenerator(renderer);scene.environment=pm.fromEquirectangular(hdr).texture;scene.environmentIntensity=.58;citySky=hdr;scene.background=hdr;scene.backgroundIntensity=.85;scene.backgroundRotation.y=1.1;pm.dispose()}catch(e){console.warn('HDRI:',e.message)}
- await loadTrees(gl);makeAgents();setupPlayer();
+ await loadTrees(gl);makeAgents();await setupPlayer();
  selectionMarker=new T.Group();const ring=new T.Mesh(new T.RingGeometry(1.6,1.83,40),new T.MeshBasicMaterial({color:0xcdf8a0,side:T.DoubleSide,depthTest:true}));ring.rotation.x=-Math.PI/2;selectionMarker.add(ring);const arrow=new T.Mesh(new T.ConeGeometry(.45,.95,3),new T.MeshBasicMaterial({color:0xcdf8a0}));arrow.rotation.x=Math.PI/2;arrow.position.z=.75;selectionMarker.add(arrow);selectionMarker.visible=false;scene.add(selectionMarker);
  rain=rainField(scene,700);setMode('drive');applyQuality();setCityWeather('clear');$('loading').hidden=true;requestAnimationFrame(loop)
 }

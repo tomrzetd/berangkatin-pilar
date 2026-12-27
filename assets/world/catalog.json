@@ -3,6 +3,19 @@
   "title": "PILAR World Asset Library",
   "assets": [
     {
+      "id": "125zr-pilar.glb",
+      "path": "models/125zr-pilar.glb",
+      "category": "vehicle",
+      "creator": "Shazwan Jafri",
+      "license": "CC-BY-4.0",
+      "source": "https://skfb.ly/pMAUN",
+      "licenseURL": "https://creativecommons.org/licenses/by/4.0/",
+      "sha256": "3670c3cd86b4702cc98b3da726f6d94a2e6c780d68d8fccdf52658c9d052acbb",
+      "bytes": 3007336,
+      "status": "bundled",
+      "modifications": "Axis/scale and ground alignment, mesh batches by material and articulation, decimation, roughness and runtime rider/steering adaptation."
+    },
+    {
       "id": "fern_02.glb",
       "path": "models/fern_02.glb",
       "category": "vegetation",

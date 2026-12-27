@@ -1,5 +1,6 @@
 // Original reusable vehicle geometry. Local front +Z; meters.
 import * as T from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {makeRider} from './vega-rider.mjs';
 const M=(color,roughness=.6,metalness=0)=>new T.MeshStandardMaterial({color,roughness,metalness});
 function part(parent,g,m,x=0,y=0,z=0){const o=new T.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
@@ -54,4 +55,41 @@ export function makeVega(color=0xe6470e){
  part(body,new T.BoxGeometry(.13,.29,.04),dark,0,.48,-.79);
  const rider=makeRider(body,grips);rider.animate({steer:0,a:0});
  return {root,body,rider,frontPivot:front.pivot,frontWheel:front.spin,rearWheel:rear.spin,brakeMaterial:red,animate(s){front.pivot.rotation.y=-s.steer;front.spin.rotation.x=rear.spin.rotation.x=s.traveled/radius;body.rotation.z=Math.max(-.31,Math.min(.31,-s.latAccel/9.81*.8));rider.animate(s);red.emissiveIntensity=s.brake||s.brakePedal>.15?3:.8}};
+}
+
+// "125ZR" by Shazwan Jafri, CC BY 4.0 (https://skfb.ly/pMAUN).
+// Offline derivative: mesh/material batches and calibrated axle pivots.
+export async function make125ZR(url){
+ let model;
+ try{model=(await new GLTFLoader().loadAsync(url)).scene}
+ catch(error){console.warn('125ZR unavailable; local procedural fallback',error);const fallback=makeVega();fallback.root.userData.fallback=true;return fallback}
+ const root=new T.Group(),body=new T.Group();root.name='Yamaha 125ZR · Shazwan Jafri';root.add(body);body.add(model);
+ const frontPivot=new T.Group(),frontWheel=new T.Group(),rearWheel=new T.Group();
+ frontPivot.name='125ZR front steering pivot';frontPivot.position.set(0,.266213,.603747);body.add(frontPivot);frontPivot.add(frontWheel);
+ frontWheel.name='125ZR front wheel';rearWheel.name='125ZR rear wheel';rearWheel.position.set(0,.282105,-.596694);body.add(rearWheel);
+ root.updateMatrixWorld(true);
+ const meshes=[];model.traverse(o=>{if(o.isMesh)meshes.push(o)});
+ let steeringParts=0,frontParts=0,rearParts=0;const lamps=[];
+ for(const o of meshes){
+  o.castShadow=true;o.receiveShadow=true;
+  if(o.name.startsWith('frontWheel__')){frontWheel.attach(o);frontParts++}
+  else if(o.name.startsWith('rearWheel__')){rearWheel.attach(o);rearParts++}
+  else if(o.name.startsWith('steering__')){frontPivot.attach(o);steeringParts++}
+  else body.attach(o);
+  for(const m of Array.isArray(o.material)?o.material:[o.material])if(m?.name==='Material.007'){
+   m.emissive=new T.Color(0x7b0810);m.emissiveIntensity=.7;lamps.push(m)
+  }
+ }
+ model.removeFromParent();
+ if(!frontParts||!rearParts||!steeringParts)throw Error('125ZR asset pivot groups are incomplete');
+ const grips=[-.238411,.238411].map(x=>{const g=new T.Object3D();g.position.set(x,.873848-.266213,.319252-.603747);frontPivot.add(g);return g});
+ const rider=makeRider(body,grips);
+ root.userData.asset='125zr-pilar.glb';root.userData.partCounts={frontParts,rearParts,steeringParts};
+ const axis=new T.Vector3(0,1,-.36).normalize();
+ return {root,body,rider,frontPivot,frontWheel,rearWheel,animate(s){
+  frontPivot.quaternion.setFromAxisAngle(axis,-s.steer);
+  frontWheel.rotation.x=s.traveled/.2662;rearWheel.rotation.x=s.traveled/.2821;
+  body.rotation.z=Math.max(-.31,Math.min(.31,-s.latAccel/9.81*.8));rider.animate(s);
+  for(const m of lamps)m.emissiveIntensity=s.brake||s.brakePedal>.15?2.4:.7;
+ }};
 }
